@@ -346,7 +346,7 @@ function setVeDichMedia(media) {
 	var root = renderVeDichMedia();
 	if (!root) { return; }
 	var img = root.querySelector('.vdMediaImg'), video = root.querySelector('.vdMediaVideo');
-	var src = (media && media.src) || '', type = media && media.type === 'video' ? 'video' : 'image';
+	var src = window.GameVariables.localMedia((media && media.src) || ''), type = media && media.type === 'video' ? 'video' : 'image';   /* the stage's downloaded copy (MediaPreload.js) */
 	if (type === 'video' && src) {
 		img.classList.remove('on'); img.removeAttribute('src');
 		if (video.getAttribute('src') !== src) { video.src = src; video.load(); }

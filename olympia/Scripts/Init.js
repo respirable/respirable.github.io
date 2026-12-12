@@ -57,7 +57,10 @@ async function init() {
 	renderBoardScreen();
 	hideBoardScreen();
 
-	/* 4. sync */
+	/* 4. every picture / video downloaded ahead (MediaPreload.js; the stage on its own only) */
+	if (typeof startMediaPreload === 'function') { startMediaPreload(); }
+
+	/* 4b. sync */
 	/* one warning strip for: a second stage page, and (in a room) anything that keeps this page
 	 * from running the room - it can appear and clear later, the room connects asynchronously */
 	var warn = document.querySelector('.authorityWarningDiv');

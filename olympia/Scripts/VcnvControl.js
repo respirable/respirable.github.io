@@ -45,7 +45,7 @@ function obstacleTitleText() {
 function buildObstaclePicture(data) {
 	var p = document.querySelector('.vcnvDiv .vcnvPictureDiv');
 	p.textContent = '';
-	newImage(data.image || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', 'vcnvPhotoImg', p);   /* no picture (yet): a blank pixel, not a broken image */
+	newImage(window.GameVariables.localMedia(data.image) || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', 'vcnvPhotoImg', p);   /* no picture (yet): a blank pixel, not a broken image */
 	[1, 2, 3, 4].forEach(function (n) {
 		var cover = newElement('div', 'vcnvCover vcnvCover' + n, p);
 		newImage(VCNV_ASSETS + 'picture_frame_' + n + '.png', '', cover);

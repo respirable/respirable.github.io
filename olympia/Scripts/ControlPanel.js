@@ -948,6 +948,8 @@
 		renderDeck();
 		els.background.textContent = s.isBackgroundShowing ? 'hiện' : 'ẩn';
 		els.questionSet.textContent = s.questionSet || 'trên máy sân khấu / mẫu';
+		/* the stage's preloaded media (MediaPreload.js): this engine's own, outside a room; in a room the stage screens report it (RoomPresence.js) */
+		if (!gv.Sync.room && window.OlympiaRoomPresence) { var mt = window.OlympiaRoomPresence.mediaText(s.media); if (els.media.textContent !== mt) { els.media.textContent = mt; } }
 		var sm = s.summary;
 		els.summary.textContent = (sm && sm.showing && sm.entry)
 			? ((sm.index + 1) + '/' + sm.order.length + ': ' + sm.entry.name + ' — ' + sm.entry.score)
@@ -1049,7 +1051,7 @@
 				tbLeftLabel: $('#tbLeftLabel'), tbRightLabel: $('#tbRightLabel'), tbWrongLabel: $('#tbWrongLabel'),
 				tbPhase: $('#tbPhase'), tbCount: $('#tbCount'), tbSeats: $('#tbSeats'), tbQuestion: $('#tbQuestion'), tbBuzz: $('#tbBuzz'),
 				tbOut: $('#tbOut'), tbResult: $('#tbResult'), tbSetSeats: $('#tbSetSeats'),
-				bed: $('#bedValue'), background: $('#backgroundValue'), questionSet: $('#questionSetValue'), summary: $('#summaryValue'), board: $('#boardValue'),
+				bed: $('#bedValue'), background: $('#backgroundValue'), questionSet: $('#questionSetValue'), media: $('#mediaValue'), summary: $('#summaryValue'), board: $('#boardValue'),
 				greenScreen: $('#greenScreenValue'), greenScreenBtn: $('#greenScreenBtn'), boardBtn: $('#boardBtn'),
 				updated: $('#updatedAt'), banner: $('#connectionBanner'), connDot: $('#connDot'), soundBoard: $('#soundBoard'),
 				undoScore: $('#undoScore'), logCount: $('#logCount'), logList: $('#logList')

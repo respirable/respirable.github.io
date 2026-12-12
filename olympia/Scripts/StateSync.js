@@ -103,6 +103,7 @@
 			savedGame: gv.savedGameInfo ? gv.savedGameInfo() : null,   /* GameSave.js: { at, text } */
 			matchLog: gv.matchLogForPanel ? gv.matchLogForPanel() : null,   /* MatchLog.js: undo + the last log lines */
 			questionSet: gv.QuestionSetName || '',                      /* QuestionSet.js: '' = this machine's set */
+			media: window.OlympiaMediaPreload && window.OlympiaMediaPreload.state.phase !== 'idle' ? window.OlympiaMediaPreload.summary() : null,   /* MediaPreload.js */
 			soundAt: gv.SoundAt || 'here',                              /* AudioControl.js: here | stage | both */
 			rules: gv.Rules || 'o26',                                   /* Rules.js: the panel follows the engine's rules */
 			source: instanceId,          /* which engine sent it (a panel follows only one) */

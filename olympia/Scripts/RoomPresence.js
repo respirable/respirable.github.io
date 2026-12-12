@@ -20,13 +20,13 @@
 	}
 
 	function tally() {
-		var t = { podium: {}, player: {}, audience: 0, screen: 0, screenSound: 0 };
+		var t = { podium: {}, player: {}, audience: 0, screen: 0, screenSound: 0, screenMedia: [] };
 		Object.keys(state).forEach(function (key) {
 			(state[key] || []).forEach(function (m) {
 				if (m.role === 'podium' && m.seat) { t.podium[m.seat] = (t.podium[m.seat] || 0) + 1; }
 				else if (m.role === 'player' && m.seat) { t.player[m.seat] = (t.player[m.seat] || 0) + 1; }
 				else if (m.role === 'audience') { t.audience += 1; }
-				else if (m.role === 'screen') { t.screen += 1; if (m.sound) { t.screenSound += 1; } }
+				else if (m.role === 'screen') { t.screen += 1; if (m.sound) { t.screenSound += 1; } t.screenMedia.push(m.media || null); }
 			});
 		});
 		return t;
@@ -42,6 +42,24 @@
 			pl.title = t.player[s] ? ('Thí sinh ghế ' + s + ' đang kết nối' + (t.player[s] > 1 ? ' (' + t.player[s] + ' máy)' : '')) : ('Thí sinh ghế ' + s + ' chưa vào / mất kết nối');
 		});
 		$('#presAudience').textContent = t.audience + ' màn' + (t.screen ? ' · ' + t.screen + ' màn chiếu' : '');
+		var mv = $('#mediaValue');
+		if (mv) {
+			var list = t.screenMedia;
+			mv.textContent = !list.length ? 'chưa mở màn sân khấu'
+				: list.length === 1 ? mediaText(list[0])
+				: list.map(function (m, i) { return 'màn ' + (i + 1) + ': ' + mediaText(m); }).join(' · ');
+		}
+	}
+
+	/* MediaPreload.js summary -> one line: what the stage has downloaded ahead */
+	function mediaText(m) {
+		if (!m || m.phase === 'idle') { return 'chưa tải trước'; }
+		if (m.phase === 'unavailable') { return 'không tải trước được: ' + m.why; }
+		if (!m.total) { return 'bộ đề không có ảnh / video'; }
+		var size = m.mb ? ' (' + String(m.mb).replace('.', ',') + ' MB)' : '';
+		if (m.phase === 'loading') { return 'đang tải ' + m.done + ' / ' + m.total + ' tệp' + size + (m.failedCount ? ', thử lại ' + m.failedCount + ' tệp lỗi' : ''); }
+		if (!m.failedCount) { return 'đã tải sẵn ' + m.total + ' / ' + m.total + ' tệp' + size; }
+		return m.done + ' / ' + m.total + ' tệp' + size + ' - lỗi: ' + m.failed.join(', ') + (m.failedCount > m.failed.length ? '…' : '') + ' (tệp lỗi được tải khi tới câu)';
 	}
 
 	function start() {
@@ -59,7 +77,8 @@
 
 	/* EmbeddedStage.js: how many stage screens are open, and how many have their sound on */
 	window.OlympiaRoomPresence = {
-		screens: function () { if (!started) { return null; } var t = tally(); return { total: t.screen, sound: t.screenSound }; }
+		screens: function () { if (!started) { return null; } var t = tally(); return { total: t.screen, sound: t.screenSound }; },
+		mediaText: mediaText
 	};
 
 	function showQr(which) {

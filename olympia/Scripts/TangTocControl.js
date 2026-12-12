@@ -46,7 +46,7 @@ function setTangTocQuestion(q) {
 	var video = document.querySelector('.ttDiv .ttMediaVideo');
 	document.querySelector('.ttDiv .ttQuestionTextP').textContent = (q && q.text) || '';
 	var type = (q && q.media && q.media.type) || 'image';
-	var src = (q && q.media && q.media.src) || '';
+	var src = window.GameVariables.localMedia((q && q.media && q.media.src) || '');   /* the stage's downloaded copy (MediaPreload.js) */
 	stopTangTocVideo();
 	if (type === 'video' && src) {
 		image.classList.remove('on');
@@ -100,7 +100,7 @@ function showTangTocQuestionStill(media) {
 	var root = document.querySelector('.ttDiv');
 	var image = root.querySelector('.ttMediaImg');
 	var video = root.querySelector('.ttMediaVideo');
-	var type = (media && media.type) || 'image', src = (media && media.src) || '';
+	var type = (media && media.type) || 'image', src = window.GameVariables.localMedia((media && media.src) || '');
 	if (type === 'image' && src) {
 		video.classList.remove('on');
 		image.src = src;
