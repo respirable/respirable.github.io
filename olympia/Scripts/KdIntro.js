@@ -32,6 +32,7 @@ function setKdIntro(src) {
 	var video = kdIntroVideo();
 	if (!video) { return; }
 	if (!src) { try { video.pause(); } catch (e) { /* ignore */ } video.removeAttribute('src'); return; }
+	src = window.GameVariables.localMedia(src);   /* the stage's downloaded copy (MediaPreload.js) */
 	if (video.getAttribute('src') !== src) { video.src = src; video.load(); }
 }
 

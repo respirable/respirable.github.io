@@ -18,6 +18,8 @@
 	/* ==================================================================================== */
 
 	/* Round ids and the names shown on the control panel. F1..F5 switch rounds in this order. */
+	/* a question's picture / video -> the address to use: MediaPreload.js (stage) returns its downloaded copy */
+	gameVariables.localMedia = function (src) { return src; };
 	gameVariables.Rounds = { KHOI_DONG: 'kd', VCNV: 'vcnv', TANG_TOC: 'tt', VE_DICH: 'vd', TIEBREAK: 'tb' };
 	gameVariables.RoundNames = { kd: 'Khởi động', vcnv: 'Vượt chướng ngại vật', tt: 'Tăng tốc', vd: 'Về đích', tb: 'Câu hỏi phụ' };
 

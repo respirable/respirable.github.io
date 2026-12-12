@@ -625,6 +625,19 @@
 				else { status(''); }
 			}
 		});
+		/* the media this stage screen downloaded ahead (MediaPreload.js): counts only, into its presence - the control panel shows it */
+		if (stageView && window.OlympiaMediaPreload) {
+			var mediaSent = 0, mediaTimer = null;
+			var sendMedia = function () {
+				clearTimeout(mediaTimer); mediaTimer = null;
+				var wait = 1500 - (Date.now() - mediaSent);
+				if (wait > 0) { mediaTimer = setTimeout(sendMedia, wait); return; }
+				mediaSent = Date.now();
+				if (room && room.track) { room.track({ media: window.OlympiaMediaPreload.summary() }); }
+			};
+			window.OlympiaMediaPreload.onChange(sendMedia);
+			sendMedia();
+		}
 		enableSound();   /* on by default - works at once where the browser allows it */
 		window.OlympiaAuth.ensureAnonymous().then(function () { return syncClock(5); }).catch(function () {});
 		setInterval(function () { syncClock(3); }, 60000);
