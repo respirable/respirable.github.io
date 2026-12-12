@@ -6,25 +6,25 @@
 	<title>Olympia Controller - Quản lý</title>
 	<link rel="stylesheet"
 		href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,600;0,700;0,800;1,800&family=Roboto+Mono:wght@500&display=swap">
-	<link rel="stylesheet" type="text/css" href="Styles/control.css?v=20261116e">
+	<link rel="stylesheet" type="text/css" href="Styles/control.css?v=20261128a">
 	<!-- NO AudioControl.js here: only the graphics page plays sound. -->
 	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"
 		integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK"
 		crossorigin="anonymous"></script>
-	<script src="Scripts/Config.js?v=20261116e"></script>
-	<script src="Scripts/Auth.js?v=20261116e"></script>
-	<script src="Scripts/Variables.js?v=20261116e"></script>
-	<script src="Scripts/Rules.js?v=20261116e"></script> <!-- Olympia 24/26 or 23 rules (room setting) -->
-	<script src="Scripts/StateSync.js?v=20261116e"></script>
-	<script src="Scripts/KeyboardController.js?v=20261116e"></script>
-	<script src="Scripts/ControlPanel.js?v=20261116e"></script>
-	<script src="Scripts/RecoveryPanel.js?v=20261116e"></script>
-	<script src="Scripts/EmbeddedStage.js?v=20261116e"></script>
+	<script src="Scripts/Config.js?v=20261128a"></script>
+	<script src="Scripts/Auth.js?v=20261128a"></script>
+	<script src="Scripts/Variables.js?v=20261128a"></script>
+	<script src="Scripts/Rules.js?v=20261128a"></script> <!-- Olympia 24/26 or 23 rules (room setting) -->
+	<script src="Scripts/StateSync.js?v=20261128a"></script>
+	<script src="Scripts/KeyboardController.js?v=20261128a"></script>
+	<script src="Scripts/ControlPanel.js?v=20261128a"></script>
+	<script src="Scripts/RecoveryPanel.js?v=20261128a"></script>
+	<script src="Scripts/EmbeddedStage.js?v=20261128a"></script>
 	<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"
 		integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k"
 		crossorigin="anonymous"></script>
-	<script src="Scripts/QrCode.js?v=20261116e"></script>
-	<script src="Scripts/RoomPresence.js?v=20261116e"></script>
+	<script src="Scripts/QrCode.js?v=20261128a"></script>
+	<script src="Scripts/RoomPresence.js?v=20261128a"></script>
 </head>
 
 <body>
@@ -326,8 +326,8 @@
 							hỏi · Đồng hồ · Câu kế</span></button>
 				</div>
 				<div class="split4">
-					<button type="button" class="bar-btn blue" id="vdPick20"><kbd>2</kbd>20 điểm</button>
-					<button type="button" class="bar-btn blue" id="vdPick30"><kbd>3</kbd>30 điểm</button>
+					<button type="button" class="bar-btn blue" id="vdPick20"><kbd>2</kbd><span id="vdPick20Label">20 điểm</span></button>
+					<button type="button" class="bar-btn blue" id="vdPick30"><kbd>3</kbd><span id="vdPick30Label">30 điểm</span></button>
 					<button type="button" class="bar-btn grey" id="vdUnpick"><kbd>U</kbd>Bỏ lựa chọn cuối</button>
 					<button type="button" class="bar-btn amber" id="vdStarBtn"><kbd>S</kbd>★ Đặt Ngôi sao hy
 						vọng</button>
@@ -519,7 +519,7 @@
 					</div>
 					<p class="hidden" id="vdQuestion"></p>
 					<p class="hidden" id="vdAnswer"></p>
-					<p class="meta">Đúng +GT câu hỏi (★ +2*GT câu hỏi) · Sai không trừ (★ −GT câu hỏi ngay) · Giành
+					<p class="meta" id="vdRule">Đúng +GT câu hỏi (★ +2*GT câu hỏi) · Sai không trừ (★ −GT câu hỏi ngay) · Giành
 						đúng: +GT câu hỏi người giành, −GT câu hỏi thí sinh đang thi (câu có ★ thì không trừ thêm) ·
 						Giành sai: −GT câu hỏi/2.</p>
 					<div class="flow aux">
@@ -607,7 +607,7 @@
 						</tr>
 						<tr>
 							<td><kbd>2</kbd> <kbd>3</kbd> <kbd>S</kbd> <kbd>B</kbd></td>
-							<td>VĐ: chọn 20 / 30 điểm, đặt Ngôi sao hy vọng (trước khi câu hiện). TT: B xem lại khung
+							<td>VĐ: chọn 20 / 30 điểm (Luật rừng 2: câu 0 / 5 điểm), đặt Ngôi sao hy vọng (trước khi câu hiện). TT: B xem lại khung
 								câu hỏi khi cây đang hiện.</td>
 						</tr>
 						<tr>

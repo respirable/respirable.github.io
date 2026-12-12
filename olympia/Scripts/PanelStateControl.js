@@ -333,6 +333,9 @@ function buildRoundStateForPanel() {
 			values: g.VeDichValues,
 			qIndex: g.VeDichQuestionIndex,
 			value: g.VeDichValue,
+			/* what the screens show for the values (Luật rừng 2: 20 -> 0, 30 -> 5) - the panel says the same */
+			valueLabel: typeof veDichLabel === 'function' ? veDichLabel(g.VeDichValue) : g.VeDichValue,
+			labels: (g.VeDichValues || []).map(function (v) { return typeof veDichLabel === 'function' ? veDichLabel(v) : v; }),
 			question: g.VeDichQuestion,
 			answer: g.VeDichAnswer,
 			seconds: g.VeDichSeconds,

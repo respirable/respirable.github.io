@@ -648,14 +648,30 @@
 		els.nameShown[seat].textContent = 'đang gửi…';
 	}
 
+	/* the scoring line under the Về đích panel - Luật rừng 2 scores by Rules.js VE_DICH, not by the question's value */
+	var vdRuleDefault = null;
+	function vdRuleText() {
+		var t = snap.rules === 'jungle2' && gv.RulesJungle2 && gv.RulesJungle2.VE_DICH;
+		if (!t) { return vdRuleDefault; }
+		return [20, 30].map(function (v) {
+			var s = t[v];
+			return 'Câu ' + s.label + ' điểm (gói ' + v + '): đúng ' + signed(s.right) + ' (★ ' + signed(s.rightStar) + ') · sai ' + signed(s.wrong) + ' (★ ' + signed(s.wrongStar) + ') · giành đúng ' + signed(s.steal) + ' người giành, ' + signed(-s.stealTake) + ' thí sinh đang thi (kể cả câu có ★) · giành sai ' + signed(s.stealWrong) + '.';
+		}).join(' ');
+	}
+
 	function renderVeDich(vd) {
 		els.vdPhase.textContent = vdPhaseText[vd.phase] || vd.phase;
+		if (vdRuleDefault === null) { vdRuleDefault = els.vdRule.textContent; }
+		els.vdRule.textContent = vdRuleText();
+		var lr2 = snap.rules === 'jungle2' && gv.RulesJungle2 && gv.RulesJungle2.VE_DICH;
+		els.vdPick20Label.textContent = (lr2 ? lr2[20].label : 20) + ' điểm';
+		els.vdPick30Label.textContent = (lr2 ? lr2[30].label : 30) + ' điểm';
 		els.vdOrder.textContent = (vd.order || []).map(function (s) {
 			return nameOf(s, true) + ((vd.done || []).indexOf(s) !== -1 ? ' ✓' : '');
 		}).join(' --> ') + (vd.orderManual ? '   [đặt tay]' : '') || '— (tính khi vào vòng: điểm cao thi trước)';
 		els.vdSeat.textContent = vd.seat ? (nameOf(vd.seat, true) + ' · lượt ' + vd.turn + ' / 4') : '—';
 		var vals = (vd.labels || vd.values || []);
-		els.vdValues.textContent = vals.length ? (vals.join(' – ') + (vals.length < 3 ? ('  (còn ' + (3 - vals.length) + ')') : '') + (vd.qIndex ? ('  ·  câu ' + vd.qIndex + ' / 3: ' + vd.value + ' điểm, ' + vd.seconds + ' s') : '')) : '—';
+		els.vdValues.textContent = vals.length ? (vals.join(' – ') + (vals.length < 3 ? ('  (còn ' + (3 - vals.length) + ')') : '') + (vd.qIndex ? ('  ·  câu ' + vd.qIndex + ' / 3: ' + (vd.valueLabel != null ? vd.valueLabel : vd.value) + ' điểm, ' + vd.seconds + ' s') : '')) : '—';
 		els.vdQuestion.textContent = vd.question || '';
 		els.vdAnswer.textContent = vd.answer || '';
 		els.vdStar.textContent = vd.star ? ('★ câu ' + vd.star + (vd.star === vd.qIndex ? ' (câu này)' : '')) : (vd.starUsed ? 'đã dùng' : (vd.seat ? 'chưa đặt' : '—'));
@@ -1027,7 +1043,7 @@
 				ttPreview: { 1: $('#ttPreview1'), 2: $('#ttPreview2'), 3: $('#ttPreview3'), 4: $('#ttPreview4') },
 				vdPhase: $('#vdPhase'), vdOrder: $('#vdOrder'), vdSeat: $('#vdSeat'), vdValues: $('#vdValues'),
 				vdQuestion: $('#vdQuestion'), vdAnswer: $('#vdAnswer'), vdStar: $('#vdStar'), vdSteal: $('#vdSteal'),
-				vdPick20: $('#vdPick20'), vdPick30: $('#vdPick30'), vdUnpick: $('#vdUnpick'), vdShowBar: $('#vdShowBar'), vdNext: $('#vdNext'), vdStarBtn: $('#vdStarBtn'),
+				vdPick20: $('#vdPick20'), vdPick30: $('#vdPick30'), vdPick20Label: $('#vdPick20Label'), vdPick30Label: $('#vdPick30Label'), vdRule: $('#vdRule'), vdUnpick: $('#vdUnpick'), vdShowBar: $('#vdShowBar'), vdNext: $('#vdNext'), vdStarBtn: $('#vdStarBtn'),
 				vdCorrect: $('#vdCorrect'), vdWrong: $('#vdWrong'),
 				vdStealSeat: { 1: $('#vdStealSeat1'), 2: $('#vdStealSeat2'), 3: $('#vdStealSeat3'), 4: $('#vdStealSeat4') },
 				tbLeftLabel: $('#tbLeftLabel'), tbRightLabel: $('#tbRightLabel'), tbWrongLabel: $('#tbWrongLabel'),
