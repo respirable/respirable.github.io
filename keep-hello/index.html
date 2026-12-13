@@ -141,8 +141,8 @@ body{margin:0;background:var(--background-grouped);color:var(--on-surface);font-
   <button class="zoom" id="zoom" type="button" aria-pressed="false"><span class="vt-icon" aria-hidden="true">zoom_in</span><span id="zoom-t">View full size</span></button>
   <div class="card">
     <p>Somewhere in the universe, NotJosh once wrote this.</p>
-    <p>According to him, saying "hi" is a crime against productivity, and Keith deserves a sternly worded <mark>"...?"</mark></p>
-    <p>The case rests on one idea: a greeting makes the other person wait, so a greeting should be forbidden in any way, shape, or form.</p>
+    <p>According to him, saying "hi" is a crime against productivity, and Keith deserves an intimidating-looking <mark>"...?"</mark></p>
+    <p>Reading the entire thing, it's entirely obvious what Brandon High (and/or Josh) wanted to say: a greeting makes the other person wait, so a greeting should be forbidden in any way, shape, or form.</p>
     <p>But society doesn't work like that.</p>
   </div>
 </section>
@@ -158,8 +158,8 @@ body{margin:0;background:var(--background-grouped);color:var(--on-surface);font-
   <div class="group__footer">Avatars: Yu-Gi-Oh! card artwork. © Studio Dice/SHUEISHA, TV TOKYO, KONAMI.</div>
   <div class="card">
     <p>In plenty of places, <mark>not</mark> saying hi is the rude thing. Walk past someone without a word and you are the problem.</p>
-    <p>Real chats also don't go "hi, four minutes of silence, a passive-aggressive ellipsis." They go like Exhibit B.</p>
-    <p>"But Junora could have asked sooner!" Sure. Junora also doesn't care. He wanted to know, not to know <em>efficiently</em>. And nobody was kept waiting: Nerva already said hi back, which is the whole point of a greeting.</p>
+    <p>Real chats also don't go "hi, four minutes of silence, an unfriendly '...'." They go like the above convo instead: no one pisses off at all, no one feels any loss of productivity. The reason anyone does say "hi" way before their real question is because they know for sure it will not hurt their efficiency and it isn't the end of the world if they got their answer later than intended (which is conveniently what Brandon High wanted to express, I think).</p>
+    <p>"But Junora could have asked sooner!" Junora could've asked sooner if he was in a hurry for the YGO tournament, which is not observed in the above conversation. As a result, he does not see a benefit in asking the question sooner, and decided to ask it later instead: both would've given the same result.</p>
   </div>
 </section>
 
@@ -171,6 +171,8 @@ body{margin:0;background:var(--background-grouped);color:var(--on-surface);font-
 .verdict p:first-of-type{font:650 22px/28px var(--font-sans)}
 .verdict strong{font-weight:750}
 .opts{margin-top:var(--space-4)}
+#allowed .jur-lead{margin:0 0 var(--space-4)}
+.jur-lead{margin:var(--space-6) 0 0;padding:0 var(--space-4);font:400 17px/24px var(--font-sans);color:var(--on-surface);max-width:36em}
 .opt{display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:44px;padding:0 var(--space-4);border:0;background:transparent;color:var(--on-surface);font:400 17px/22px var(--font-sans);text-align:left;cursor:pointer;position:relative}
 .opt + .opt::before{content:"";position:absolute;top:0;right:0;left:var(--space-4);border-top:.5px solid var(--separator)}
 .opt:active{background:var(--surface-container-high)}
@@ -193,7 +195,7 @@ body{margin:0;background:var(--background-grouped);color:var(--on-surface);font-
     <p>A "hi" followed by a 5-minute delay is 100% legal.</p>
     <p>Yet Josh and Brandon High consider it <strong>strictly forbidden</strong>, the same way being under 21 means you can't drink in the US. The rule is real, but it doesn't apply everywhere on Earth. Luckily, this chat is not in their jurisdiction.</p>
   </div>
-  <div class="group__header" id="hj" style="margin-top:var(--space-6)">Check your jurisdiction</div>
+  <p class="jur-lead" id="hj">Check if it's safe to say "hi", then your question later, in your region here:</p>
   <div class="cells opts" role="radiogroup" aria-labelledby="hj">
     <button class="opt" role="radio" aria-checked="true" data-k="earth" type="button"><span class="opt__t">Anywhere else on Earth</span><span class="vt-icon" aria-hidden="true">check</span></button>
     <button class="opt" role="radio" aria-checked="false" data-k="josh" type="button"><span class="opt__t">Josh-land</span><span class="vt-icon" aria-hidden="true">check</span></button>
@@ -215,7 +217,7 @@ body{margin:0;background:var(--background-grouped);color:var(--on-surface);font-
 .row > span:last-child{padding:11px 0}
 </style>
 <section class="group" id="allowed" aria-labelledby="hw">
-  <div class="group__header" id="hw">Also allowed</div>
+  <p class="jur-lead" id="hw">In other words, you're still allowed to say...</p>
   <ul class="cells">
     <li class="row"><span class="tile"><span class="vt-icon" aria-hidden="true">check</span></span><span>"hi"</span></li>
     <li class="row"><span class="tile"><span class="vt-icon" aria-hidden="true">check</span></span><span>"hello!"</span></li>
@@ -223,11 +225,11 @@ body{margin:0;background:var(--background-grouped);color:var(--on-surface);font-
     <li class="row"><span class="tile"><span class="vt-icon" aria-hidden="true">check</span></span><span>"hi, how's your day going?"</span></li>
     <li class="row"><span class="tile"><span class="vt-icon" aria-hidden="true">check</span></span><span>"hi" (and then going to make tea)</span></li>
   </ul>
-  <div class="group__footer">Just say hi. Then say the thing whenever you like.</div>
+  <div class="group__footer">Just say hi. Then say the thing whenever you like. Just don't do it in front of Brandon High.</div>
 </section>
 
 <footer class="group">
-  <div class="group__footer">A parody, made with affection for the sites it argues with. The original: <a href="https://nohello.net" target="_blank" rel="noopener">nohello.net</a>.<br>Next in the series: Keep Ask To Ask, a reply to dontasktoask.com. Coming soon.</div>
+  <div class="group__footer">A parody, made with affection for the sites it argues with. The original: <a href="https://nohello.net" target="_blank" rel="noopener">nohello.net</a>.</div>
 </footer>
 </main>
 
