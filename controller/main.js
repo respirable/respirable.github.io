@@ -28,6 +28,7 @@ const R2_BASE = 'https://pub-2d06308cf53245df865e113b0745c6d9.r2.dev/';
 const FORMAT_MENU_LABELS = {
   '11': '11 questions format',
   '12': '12 questions format',
+  '14': '14 questions format',
   '15': '15 questions format',
   '16': '16 questions format',
   'clock': 'Clock format',
@@ -323,6 +324,27 @@ const CATALOG = [
         }
       }
     ]
+  },
+  {
+    id: 'usa', name: 'Project USA',
+    items: [
+      {
+        id: 'usa2010shuffle', variantKey: 'usa_2010_shuffle', name: '2010 Shuffle', tag: null,
+        desc: 'The US 2010 Shuffle format: ten shuffled-value questions, then a four-question classic round. With nice graphics too.',
+        defaultFormat: '14',
+        formats: {
+          '14': R2_BASE + 'ProjectUSA_2010_Shuffle.zip'
+        }
+      },
+      {
+        id: 'usa2015retro', variantKey: 'usa_2015_retro', name: '2015 Retro', tag: null,
+        desc: 'Basically a hybrid of US 2010 Shuffle graphics and your typical WWTBAM format.',
+        defaultFormat: '14',
+        formats: {
+          '14': R2_BASE + 'ProjectUSA_2015_Retro.zip'
+        }
+      }
+    ]
   }
 ];
 
@@ -358,6 +380,7 @@ const groups = CATALOG.map(g => ({
 const FORMAT_LABELS = {
   '11': '11 questions',
   '12': '12 questions',
+  '14': '14 questions',
   '15': '15 questions',
   '16': '16 questions',
   'clock': 'Clock format',
