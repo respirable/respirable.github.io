@@ -92,6 +92,7 @@
 			isScoreboardShowing: gv.IsScoreboardShowing,
 			summary: gv.SummaryState || null,
 			boardScreen: !!gv.BoardScreenShowing,
+			podiumBorder: gv.PodiumBorder !== false,
 			greenScreen: !!gv.IsGreenScreenOn,
 			greenScreenColor: gv.GreenScreenColor || '',
 			roundGraphicsHidden: !!gv.IsRoundGraphicsHidden,
@@ -121,6 +122,7 @@
 			roundState: (typeof buildRoundStateForPublic === 'function') ? buildRoundStateForPublic() : {},   /* PanelStateControl.js */
 			scene: (typeof buildSceneForPublic === 'function') ? buildSceneForPublic() : null,              /* the audience screen */
 			isScoreboardShowing: gv.IsScoreboardShowing,
+			podiumBorder: gv.PodiumBorder !== false,   /* podium.html: white frame or none */
 			answerReceipts: gv.AnswerReceipts || {},   /* PlayerActions.js: { seat: { nonce, ok } } */
 			soundAt: gv.SoundAt || 'here',             /* stage screens show their "sound on" button when not 'here' */
 			rules: gv.Rules || 'o26',                  /* Rules.js: Olympia 26 / 24 / 23 / Luật rừng */

@@ -25,6 +25,8 @@
 		var score = hideScore ? '' : String(Math.round(p.score || 0));
 		/* a seat not in the Câu hỏi phụ: the same card, empty */
 		if (hideScore && (tb.seats || []).indexOf(seat) === -1) { name = ''; }
+		/* the control panel can take the white frame away (Thiết bị trong phòng - Bảng điểm) */
+		document.body.classList.toggle('noBorder', snap.podiumBorder === false);
 		if ($('#name').textContent !== name) { $('#name').textContent = name; }
 		if ($('#score').textContent !== score) { $('#score').textContent = score; }
 		document.title = 'Bảng điểm ' + seat + (name ? ' - ' + name : '');

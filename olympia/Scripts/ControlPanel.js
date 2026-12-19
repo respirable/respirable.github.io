@@ -955,6 +955,7 @@
 			? ((sm.index + 1) + '/' + sm.order.length + ': ' + sm.entry.name + ' — ' + sm.entry.score)
 			: 'ẩn';
 		els.board.textContent = s.boardScreen ? 'HIỆN' : 'ẩn';
+		if (els.podiumBorder && document.activeElement !== els.podiumBorder) { els.podiumBorder.checked = s.podiumBorder !== false; }   /* podium.html's white frame */
 		renderGreenScreen(s);
 		els.updated.textContent = new Date(s.at).toLocaleTimeString('vi-VN');
 		tick();
@@ -1052,7 +1053,7 @@
 				tbPhase: $('#tbPhase'), tbCount: $('#tbCount'), tbSeats: $('#tbSeats'), tbQuestion: $('#tbQuestion'), tbBuzz: $('#tbBuzz'),
 				tbOut: $('#tbOut'), tbResult: $('#tbResult'), tbSetSeats: $('#tbSetSeats'),
 				bed: $('#bedValue'), background: $('#backgroundValue'), questionSet: $('#questionSetValue'), media: $('#mediaValue'), summary: $('#summaryValue'), board: $('#boardValue'),
-				greenScreen: $('#greenScreenValue'), greenScreenBtn: $('#greenScreenBtn'), boardBtn: $('#boardBtn'),
+				greenScreen: $('#greenScreenValue'), podiumBorder: $('#podiumBorder'), greenScreenBtn: $('#greenScreenBtn'), boardBtn: $('#boardBtn'),
 				updated: $('#updatedAt'), banner: $('#connectionBanner'), connDot: $('#connDot'), soundBoard: $('#soundBoard'),
 				undoScore: $('#undoScore'), logCount: $('#logCount'), logList: $('#logList')
 			};
@@ -1072,6 +1073,7 @@
 
 			/* green screen */
 			els.greenScreenBtn.addEventListener('click', function () { gv.Sync.sendCommand('greenScreenToggle', {}); });
+			els.podiumBorder.addEventListener('change', function () { gv.Sync.sendCommand('setPodiumBorder', { on: els.podiumBorder.checked }); });
 
 			/* score table */
 			els.scoreSet.addEventListener('click', function () {

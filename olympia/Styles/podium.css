@@ -42,6 +42,9 @@ body {
 	overflow: hidden;
 }
 
+/* no white frame (control panel option): the card fills the screen edge to edge */
+body.noBorder .podiumCard { border: 0; }
+
 .podiumHeader {
 	position: absolute;
 	left: 0;
