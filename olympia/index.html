@@ -17,15 +17,15 @@
 	<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Olympia Controller", "url": "https://respirable.github.io/olympia/", "description": "Phần mềm tổ chức thi theo luật Đường lên đỉnh Olympia trên trình duyệt: phòng thi, màn sân khấu, máy thí sinh, bộ đề và biên bản trận.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (web browser)", "browserRequirements": "Requires JavaScript", "inLanguage": "vi", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "respirable", "url": "https://respirable.github.io/"}}</script>
 	<link rel="stylesheet"
 		href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Roboto+Mono:wght@500&display=swap">
-	<link rel="stylesheet" type="text/css" href="Styles/lobby.css?v=20261219a">
+	<link rel="stylesheet" type="text/css" href="Styles/lobby.css?v=20261220a">
 	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-	<script src="Scripts/Config.js?v=20261219a"></script>
-	<script src="Scripts/Auth.js?v=20261219a"></script>
+	<script src="Scripts/Config.js?v=20261220a"></script>
+	<script src="Scripts/Auth.js?v=20261220a"></script>
 	<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
-	<script src="Scripts/QrCode.js?v=20261219a"></script>
-	<script src="Scripts/Lobby.js?v=20261219a" defer></script>
-	<script src="Scripts/LobbyPublic.js?v=20261219a" defer></script>
-	<script src="Scripts/News.js?v=20261219a" defer></script>
+	<script src="Scripts/QrCode.js?v=20261220a"></script>
+	<script src="Scripts/Lobby.js?v=20261220a" defer></script>
+	<script src="Scripts/LobbyPublic.js?v=20261220a" defer></script>
+	<script src="Scripts/News.js?v=20261220a" defer></script>
 </head>
 
 <body>
@@ -71,6 +71,7 @@
 			<div class="publicLinks">
 				<button type="button" class="linkBtn" id="reqOpen">Không có tài khoản? <b>Yêu cầu một tài
 						khoản</b></button>
+				<button type="button" class="linkBtn" id="lookOpen">Đã gửi yêu cầu? <b>Xem tiến trình xét duyệt</b></button>
 				<button type="button" class="btn wide" id="joinOpen">Tham gia trận đấu</button>
 			</div>
 		</section>
@@ -367,7 +368,12 @@
 		<p class="meta">Tài khoản quản lý dùng để tạo phòng, soạn bộ đề và điều khiển trận. Yêu cầu được gửi tới chủ sở
 			hữu trang web, nên hãy cẩn thận với những thông tin bạn chia sẻ. Mỗi
 			email chỉ gửi được một yêu cầu trong 7 ngày.</p>
+		<p class="reqPolicy">Chú ý rằng chúng tôi chỉ ưu tiên chấp nhận các dự án Olympia cá nhân đơn lẻ. Đối với các
+			cuộc thi Olympia cấp trường hoặc các dự án do nhiều người quản lý, hãy cân nhắc sử dụng Q2T qua website <a
+				href="https://q2t.web.app/" target="_blank" rel="noopener">https://q2t.web.app/</a></p>
 		<form id="reqForm" class="stack" novalidate>
+			<!-- a trap for bots: hidden from people (and from screen readers); filled = not stored -->
+			<label class="trap" aria-hidden="true">Website <input type="text" id="reqWebsite" name="website" tabindex="-1" autocomplete="off"></label>
 			<label><span class="lbl">Tên <span class="req">*</span></span>
 				<input type="text" id="reqName" maxlength="100" autocomplete="name" required>
 			</label>
@@ -380,12 +386,11 @@
 			<label><span class="lbl">Thông tin liên hệ khác <span class="opt">(không bắt buộc)</span></span>
 				<input type="text" id="reqContact" maxlength="300"
 					placeholder="Số điện thoại, Zalo, Facebook, Discord...">
-				<small class="hint">Nếu có, các thông báo và quyết định về yêu cầu của bạn sẽ ưu tiên được gửi về
-					đây.</small>
+				<small class="hint">Nếu cần trao đổi thêm, chủ sở hữu trang web có thể liên hệ bạn qua đây.</small>
 			</label>
 			<label><span class="lbl">Giới thiệu bản thân và lý do yêu cầu tài khoản <span class="req">*</span></span>
 				<textarea id="reqAbout" rows="7" maxlength="12000" required></textarea>
-				<small class="hint" id="reqWords">0 / 1000 từ</small>
+				<small class="hint" id="reqWords">0 / 1000 từ (ít nhất 10 từ)</small>
 			</label>
 			<div class="captchaBox" id="reqCaptcha"></div>
 			<p class="error" id="reqMsg" role="alert"></p>
@@ -393,8 +398,37 @@
 					cầu</button></div>
 		</form>
 		<div class="reqDone hidden" id="reqDone">
-			<p><b>Đã gửi yêu cầu.</b></p>
-			<p class="meta" id="reqDoneText"></p>
+			<p><b>Đã gửi yêu cầu.</b> Mã yêu cầu của bạn:</p>
+			<div class="reqCode"><code id="reqCodeText">YC-······</code><button type="button" class="btn sm"
+					id="reqCodeCopy">Sao chép mã</button></div>
+			<p class="meta">Giữ mã này cùng email đã nhập: hai thứ này dùng để xem tiến trình xét duyệt (nút "Xem tiến
+				trình xét duyệt" ở sảnh). Máy này cũng nhớ sẵn cho bạn.</p>
+			<p class="reqBack">Hãy quay lại trang web thường xuyên để kiểm tra tiến trình xét duyệt tài khoản của bạn.</p>
+			<div class="dlgFoot"><span></span><button type="button" class="btn" id="reqLook">Xem tiến trình xét
+					duyệt</button></div>
+		</div>
+	</dialog>
+
+	<!-- ============ "Xem tiến trình xét duyệt" (LobbyPublic.js -> lookup_account_request, migrations/0022) ============ -->
+	<dialog class="lobbyDialog" id="lookDialog">
+		<div class="dlgHead"><b>Tiến trình xét duyệt tài khoản</b><button type="button" class="btn sm"
+				data-close>Đóng</button></div>
+		<form id="lookForm" class="lookForm" novalidate>
+			<label>Mã yêu cầu
+				<input type="text" id="lookCode" autocomplete="off" autocapitalize="characters" spellcheck="false"
+					placeholder="YC-7K3P9Q" required>
+			</label>
+			<label>Email đã dùng khi gửi
+				<input type="email" id="lookEmail" autocomplete="email" required>
+			</label>
+			<button type="submit" class="btn primary" id="lookSend">Xem</button>
+		</form>
+		<p class="error" id="lookMsg" role="alert"></p>
+		<div class="lookResult hidden" id="lookResult" aria-live="polite">
+			<div class="lookHead"><span class="lookStatus" id="lookStatus"></span><span class="meta" id="lookWhen"></span></div>
+			<div class="lookMessage hidden" id="lookMessage"></div>
+			<p class="meta" id="lookNote"></p>
+			<p class="lookReply hidden" id="lookReply"></p>
 		</div>
 	</dialog>
 
