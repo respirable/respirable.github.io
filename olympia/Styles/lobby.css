@@ -360,8 +360,6 @@ table.scoreTable tr.out td { opacity: .5; }
 .lookStatus.rejected { background: #8f1d15; }
 .lookMessage { white-space: pre-wrap; padding: 12px 14px; border-radius: 8px; background: var(--input); border: 1px solid var(--line-2); font-size: 14px; line-height: 1.6; }
 .lookMessage a { color: var(--blue-2); }
-.lookReply { margin: 0; font-size: 14px; }
-.lookReply a { color: var(--blue-2); font-weight: 700; }
 @media (max-width: 560px) { .lookForm { grid-template-columns: 1fr; } }
 
 /* ---------- requests.html: the site admins' page (RequestsAdmin.js) ---------- */

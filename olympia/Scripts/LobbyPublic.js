@@ -9,7 +9,7 @@
  *       The answer carries a short code (YC-..., migrations/0022), shown and kept on this device;
  *       the form also sends a hidden trap field and how long it was open (spam guards).
  *   "Xem tiến trình xét duyệt"  code + email -> lookup_account_request (0022): the status the
- *       site owner set, their message, and where to write back.
+ *       site owner set and their message.
  *   "Tham gia trận đấu"      room code + role: contestant (player.html), audience
  *       (audience.html, with or without answering along: &play=0) or one seat's score screen
  *       (podium.html). Nothing to sign in to.
@@ -183,17 +183,6 @@
 		show($('#lookMessage'), !!d.message);
 		fillMessage($('#lookMessage'), d.message);
 		$('#lookNote').textContent = st[1];
-		var reply = $('#lookReply');
-		reply.textContent = '';
-		if (d.reply_email) {
-			reply.appendChild(document.createTextNode('Có thắc mắc hoặc cần bổ sung thông tin? Gửi email tới '));
-			var a = document.createElement('a');
-			a.href = 'mailto:' + d.reply_email + '?subject=' + encodeURIComponent('[' + d.code + '] Yêu cầu tài khoản Olympia Controller');
-			a.textContent = d.reply_email;
-			reply.appendChild(a);
-			reply.appendChild(document.createTextNode(', ghi mã ' + d.code + ' ở tiêu đề.'));
-		}
-		show(reply, !!d.reply_email);
 		show($('#lookResult'), true);
 	}
 

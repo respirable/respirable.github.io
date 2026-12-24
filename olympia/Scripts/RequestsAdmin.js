@@ -23,7 +23,7 @@
 
 	/* the message each status starts from (edited before saving) */
 	function template(status, r) {
-		var reply = data && data.reply_email ? 'email ' + data.reply_email : 'thư (địa chỉ có ở trang tra cứu)';
+		var reply = data && data.reply_email ? 'email ' + data.reply_email : 'email (ghi địa chỉ vào đây)';
 		var given = String(r.name || '').trim().split(/\s+/).pop();   /* Vietnamese names: the given name is last */
 		var hi = 'Chào ' + given + ',\n\n';
 		if (status === 'pending') { return hi + 'Mình đã nhận yêu cầu ' + r.code + ' và đang xem xét. Bạn quay lại sảnh sau ít ngày để xem kết quả nhé.'; }
@@ -141,7 +141,7 @@
 		notice('');
 		$('#adminView').classList.remove('hidden');
 		if (document.activeElement !== $('#replyEmail')) { $('#replyEmail').value = data.reply_email || ''; }
-		if (!data.reply_email && !$('#replyMsg').textContent) { $('#replyMsg').textContent = 'Chưa có email nhận trả lời: người yêu cầu chưa biết gửi thắc mắc về đâu.'; }
+		if (!data.reply_email && !$('#replyMsg').textContent) { $('#replyMsg').textContent = 'Chưa có email nhận trả lời: lời nhắn mẫu sẽ để trống chỗ ghi email.'; }
 		renderFilter();
 		var list = $('#reqList'), shown = (data.requests || []).filter(matches);
 		list.textContent = '';
@@ -152,7 +152,7 @@
 	async function saveReply() {
 		var q = await db.rpc('admin_set_request_reply_email', { p_email: $('#replyEmail').value });
 		var d = q.error ? { error: q.error.message } : q.data;
-		$('#replyMsg').textContent = d && d.ok ? (d.reply_email ? 'Đã lưu. Người yêu cầu sẽ thấy ' + d.reply_email + ' khi tra cứu.' : 'Đã xoá: trang tra cứu không hiện email nào.')
+		$('#replyMsg').textContent = d && d.ok ? (d.reply_email ? 'Đã lưu. Các lời nhắn mẫu sẽ ghi ' + d.reply_email + '.' : 'Đã xoá: lời nhắn mẫu để trống chỗ ghi email.')
 			: d && d.error === 'email' ? 'Email không hợp lệ.' : 'Không lưu được.';
 		if (d && d.ok && data) { data.reply_email = d.reply_email; load(); }   /* the templates name it */
 	}

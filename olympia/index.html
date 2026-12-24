@@ -17,15 +17,15 @@
 	<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Olympia Controller", "url": "https://respirable.github.io/olympia/", "description": "Phần mềm tổ chức thi theo luật Đường lên đỉnh Olympia trên trình duyệt: phòng thi, màn sân khấu, máy thí sinh, bộ đề và biên bản trận.", "applicationCategory": "EducationalApplication", "operatingSystem": "Any (web browser)", "browserRequirements": "Requires JavaScript", "inLanguage": "vi", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "respirable", "url": "https://respirable.github.io/"}}</script>
 	<link rel="stylesheet"
 		href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Roboto+Mono:wght@500&display=swap">
-	<link rel="stylesheet" type="text/css" href="Styles/lobby.css?v=20261220a">
+	<link rel="stylesheet" type="text/css" href="Styles/lobby.css?v=20261224a">
 	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
-	<script src="Scripts/Config.js?v=20261220a"></script>
-	<script src="Scripts/Auth.js?v=20261220a"></script>
+	<script src="Scripts/Config.js?v=20261224a"></script>
+	<script src="Scripts/Auth.js?v=20261224a"></script>
 	<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" integrity="sha384-8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k" crossorigin="anonymous"></script>
-	<script src="Scripts/QrCode.js?v=20261220a"></script>
-	<script src="Scripts/Lobby.js?v=20261220a" defer></script>
-	<script src="Scripts/LobbyPublic.js?v=20261220a" defer></script>
-	<script src="Scripts/News.js?v=20261220a" defer></script>
+	<script src="Scripts/QrCode.js?v=20261224a"></script>
+	<script src="Scripts/Lobby.js?v=20261224a" defer></script>
+	<script src="Scripts/LobbyPublic.js?v=20261224a" defer></script>
+	<script src="Scripts/News.js?v=20261224a" defer></script>
 </head>
 
 <body>
@@ -368,9 +368,9 @@
 		<p class="meta">Tài khoản quản lý dùng để tạo phòng, soạn bộ đề và điều khiển trận. Yêu cầu được gửi tới chủ sở
 			hữu trang web, nên hãy cẩn thận với những thông tin bạn chia sẻ. Mỗi
 			email chỉ gửi được một yêu cầu trong 7 ngày.</p>
-		<p class="reqPolicy">Chú ý rằng chúng tôi chỉ ưu tiên chấp nhận các dự án Olympia cá nhân đơn lẻ. Đối với các
-			cuộc thi Olympia cấp trường hoặc các dự án do nhiều người quản lý, hãy cân nhắc sử dụng Q2T qua website <a
-				href="https://q2t.web.app/" target="_blank" rel="noopener">https://q2t.web.app/</a></p>
+		<p class="reqPolicy">Chú ý rằng các dự án Olympia cá nhân đơn lẻ sẽ được ưu tiên chấp nhận. Đối với các cuộc thi
+			Olympia cấp trường hoặc các dự án do nhiều người quản lý, hãy cân nhắc sử dụng Q2T qua <a
+				href="https://q2t.web.app/" target="_blank" rel="noopener">website</a>.</p>
 		<form id="reqForm" class="stack" novalidate>
 			<!-- a trap for bots: hidden from people (and from screen readers); filled = not stored -->
 			<label class="trap" aria-hidden="true">Website <input type="text" id="reqWebsite" name="website" tabindex="-1" autocomplete="off"></label>
@@ -428,7 +428,6 @@
 			<div class="lookHead"><span class="lookStatus" id="lookStatus"></span><span class="meta" id="lookWhen"></span></div>
 			<div class="lookMessage hidden" id="lookMessage"></div>
 			<p class="meta" id="lookNote"></p>
-			<p class="lookReply hidden" id="lookReply"></p>
 		</div>
 	</dialog>
 
