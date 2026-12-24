@@ -100,7 +100,6 @@ Deno.serve(async (req) => {
 		['Liên hệ khác', contact || '(không ghi)'], ['Mã yêu cầu', code],
 	];
 	const sql = [
-		'-- (trang quản lý yêu cầu làm được hết các bước này; dưới đây là cách cũ, bằng SQL)',
 		'-- bước 1: cho phép email',
 		`insert into public.manager_allowlist (email, note) values (${sqlText(email)}, ${sqlText('Yêu cầu ' + code)}) on conflict (email) do nothing;`,
 		`update public.account_requests set status = 'approved' where code = ${sqlText(code)};`,
@@ -119,9 +118,9 @@ Deno.serve(async (req) => {
 		r.data.allowed ? 'Lưu ý: email này đã có trong danh sách được phép.' : '',
 		replyTo, '',
 		`Xem và đặt trạng thái (Đang duyệt / Yêu cầu thêm thông tin / Được chấp thuận / Từ chối / Spam): ${admin}`,
-		'"Được chấp thuận" tự thêm email vào danh sách được phép; người yêu cầu xem trạng thái và lời nhắn bằng mã + email ở sảnh.', '',
+		'Người yêu cầu xem trạng thái và lời nhắn bằng mã + email ở sảnh. Đổi trạng thái không cấp tài khoản: cấp tài khoản vẫn theo các bước dưới.', '',
 		'Cách cấp tài khoản:',
-		'1. Bấm "Được chấp thuận" ở trang trên, hoặc Supabase -> SQL Editor, chạy:', sql, '',
+		'1. Supabase -> SQL Editor, chạy:', sql, '',
 		'2. Một trong hai cách:',
 		'   a) Authentication -> Users -> Add user -> Create new user: email trên + một mật khẩu, tích "Auto Confirm User", rồi báo mật khẩu cho người đó (họ đổi được trong mục Tài khoản ở sảnh);',
 		'   b) hoặc báo người đó bấm "Đăng nhập bằng Google" bằng đúng email này.',
@@ -132,10 +131,10 @@ Deno.serve(async (req) => {
 <p><b>Giới thiệu và lý do</b></p><p style="white-space:pre-wrap">${esc(about)}</p>
 ${r.data.allowed ? '<p><b>Lưu ý:</b> email này đã có trong danh sách được phép.</p>' : ''}
 <p>${esc(replyTo)}</p>
-<p><a href="${esc(admin)}"><b>Mở trang quản lý yêu cầu</b></a> để đặt trạng thái (Đang duyệt / Yêu cầu thêm thông tin / Được chấp thuận / Từ chối / Spam). “Được chấp thuận” tự thêm email vào danh sách được phép; người yêu cầu xem trạng thái và lời nhắn bằng mã + email ở sảnh.</p>
+<p><a href="${esc(admin)}"><b>Mở trang quản lý yêu cầu</b></a> để đặt trạng thái (Đang duyệt / Yêu cầu thêm thông tin / Được chấp thuận / Từ chối / Spam). Người yêu cầu xem trạng thái và lời nhắn bằng mã + email ở sảnh. Đổi trạng thái không cấp tài khoản: cấp tài khoản vẫn theo các bước dưới.</p>
 <p><b>Cách cấp tài khoản</b></p>
 <ol>
-<li>Bấm “Được chấp thuận” ở trang trên, hoặc Supabase → SQL Editor, chạy:<pre style="background:#f3f3f3;padding:8px;white-space:pre-wrap">${esc(sql)}</pre></li>
+<li>Supabase → SQL Editor, chạy:<pre style="background:#f3f3f3;padding:8px;white-space:pre-wrap">${esc(sql)}</pre></li>
 <li>Một trong hai cách: (a) Authentication → Users → Add user → Create new user: email trên + một mật khẩu, tích “Auto Confirm User”, rồi báo mật khẩu cho người đó (họ đổi được trong mục Tài khoản ở sảnh); (b) hoặc báo người đó bấm “Đăng nhập bằng Google” bằng đúng email này.</li>
 <li>(Tuỳ chọn) đặt tên đăng nhập bằng câu lệnh thứ 3 ở trên.</li>
 </ol>`;

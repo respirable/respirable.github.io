@@ -8,8 +8,9 @@
 --     owner's message and a history of every change
 --   - lookup_account_request(code, email): both must match; tries are limited
 --   - the site's admins (site_admins - added here by SQL, once) read and set statuses on
---     requests.html; "approved" puts the e-mail on manager_allowlist at once; "spam" blocks the
---     e-mail and the network it came from (later requests from them look sent but are not stored)
+--     requests.html. "approved" only sets the status: the account is still given in Supabase
+--     (manager_allowlist / Authentication), as before. "spam" blocks the e-mail and the network
+--     it came from (later requests from them look sent but are not stored)
 --   - spam guards added to the ones of 0009 (captcha in the Edge Function, the gate secret, one
 --     request per e-mail per 7 days, 30 an hour): at most 3 requests per network (hashed IP) a day,
 --     no throwaway e-mail domains, a real introduction (10 words at least, 3 links at most). The
@@ -17,7 +18,6 @@
 --
 -- After running this file:
 --   insert into public.site_admins (email) values ('<email của bạn>') on conflict do nothing;
---   update public.account_request_settings set reply_email = '<email nhận trả lời>' where id = 1;
 -- and deploy supabase/functions/request-account again.
 -- =====================================================================================
 
@@ -77,7 +77,7 @@ insert into public.account_request_events (request_id, status, at)
 	select r.id, r.status, r.created_at from public.account_requests r
 	where not exists (select 1 from public.account_request_events e where e.request_id = r.id);
 
--- ---------- 2. the site's admins, and the e-mail people write back to ---------------------
+-- ---------- 2. the site's admins ---------------------------------------------------------
 
 create table if not exists public.site_admins (
 	email    text primary key check (email = lower(email)),
@@ -95,13 +95,6 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.is_site_admin() from public, anon;
 grant  execute on function public.is_site_admin() to authenticated;
-
-create table if not exists public.account_request_settings (
-	id          int primary key default 1 check (id = 1),
-	reply_email text check (reply_email is null or reply_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$')
-);
-alter table public.account_request_settings enable row level security;   -- no policies: functions only
-insert into public.account_request_settings (id) values (1) on conflict (id) do nothing;
 
 -- ---------- 3. spam guards ---------------------------------------------------------------
 
@@ -214,7 +207,7 @@ grant execute on function public.submit_account_request(text, text, date, text, 
 
 -- ---------- 5. looking a request up (anyone, with the code and the e-mail) ----------------
 
--- returns { ok, code, name, status, message, status_at, created_at, reply_email } or
+-- returns { ok, code, name, status, message, status_at, created_at } or
 -- { error: notfound | busy }. 10 failed tries per e-mail or per code in 10 minutes.
 create or replace function public.lookup_account_request(p_code text, p_email text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -236,8 +229,7 @@ begin
 		return jsonb_build_object('error', 'notfound');
 	end if;
 	return jsonb_build_object('ok', true, 'code', r.code, 'name', r.name, 'status', r.status,
-		'message', r.status_message, 'status_at', r.status_at, 'created_at', r.created_at,
-		'reply_email', (select s.reply_email from public.account_request_settings s where s.id = 1));
+		'message', r.status_message, 'status_at', r.status_at, 'created_at', r.created_at);
 end $$;
 revoke execute on function public.lookup_account_request(text, text) from public;
 grant execute on function public.lookup_account_request(text, text) to anon, authenticated;
@@ -245,13 +237,12 @@ grant execute on function public.lookup_account_request(text, text) to anon, aut
 -- ---------- 6. the admins' page (requests.html) -------------------------------------------
 
 -- every request (newest first, at most 300; p_status: one status, or null = all but spam), with
--- its history, whether the e-mail is already allowed, and the reply e-mail setting
+-- its history and whether the e-mail is already allowed (the account given in Supabase)
 create or replace function public.admin_list_account_requests(p_status text default null) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin
 	if not public.is_site_admin() then return jsonb_build_object('error', 'forbidden'); end if;
 	return jsonb_build_object('ok', true,
-		'reply_email', (select s.reply_email from public.account_request_settings s where s.id = 1),
 		'counts', (select coalesce(jsonb_object_agg(c.status, c.n), '{}'::jsonb)
 			from (select x.status, count(*) as n from public.account_requests x group by x.status) c),
 		'requests', coalesce((select jsonb_agg(q order by q.created_at desc) from (
@@ -269,8 +260,8 @@ end $$;
 revoke execute on function public.admin_list_account_requests(text) from public, anon;
 grant  execute on function public.admin_list_account_requests(text) to authenticated;
 
--- set a request's status + message. approved: the e-mail goes on manager_allowlist. spam: the
--- e-mail and its network are blocked. Returns { ok, allowed } or { error: forbidden | status |
+-- set a request's status + message (what the person sees when looking it up). It gives no
+-- account: that is still done in Supabase. spam: the e-mail and its network are blocked. Returns { ok, allowed } or { error: forbidden | status |
 -- message | notfound }.
 create or replace function public.admin_set_account_request_status(p_id uuid, p_status text, p_message text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
@@ -287,9 +278,6 @@ begin
 	if not found then return jsonb_build_object('error', 'notfound'); end if;
 	select lower(u.email) into v_by from auth.users u where u.id = auth.uid();
 	insert into public.account_request_events (request_id, status, message, by_email) values (r.id, p_status, v_msg, v_by);
-	if p_status = 'approved' then
-		insert into public.manager_allowlist (email, note) values (r.email, 'Yêu cầu ' || r.code) on conflict (email) do nothing;
-	end if;
 	if p_status = 'spam' then
 		insert into public.account_request_blocks (kind, value) values ('email', r.email) on conflict do nothing;
 		if r.ip_hash is not null then
@@ -300,16 +288,3 @@ begin
 end $$;
 revoke execute on function public.admin_set_account_request_status(uuid, text, text) from public, anon;
 grant  execute on function public.admin_set_account_request_status(uuid, text, text) to authenticated;
-
--- the e-mail shown to people for their questions ('' = none)
-create or replace function public.admin_set_request_reply_email(p_email text) returns jsonb
-language plpgsql security definer set search_path = '' as $$
-declare v text := nullif(lower(trim(coalesce(p_email, ''))), '');
-begin
-	if not public.is_site_admin() then return jsonb_build_object('error', 'forbidden'); end if;
-	if v is not null and v !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then return jsonb_build_object('error', 'email'); end if;
-	update public.account_request_settings set reply_email = v where id = 1;
-	return jsonb_build_object('ok', true, 'reply_email', v);
-end $$;
-revoke execute on function public.admin_set_request_reply_email(text) from public, anon;
-grant  execute on function public.admin_set_request_reply_email(text) to authenticated;

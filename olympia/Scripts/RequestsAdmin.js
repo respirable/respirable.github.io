@@ -5,7 +5,8 @@
  * every function checks it again in the database. The page lists the requests (newest first,
  * filtered by status), shows each one's details and history, and sets a status with a message
  * - the message box starts from a template for that status and can be edited before saving.
- *   "Được chấp thuận"  the e-mail goes on manager_allowlist (the person can sign in with Google)
+ *   "Được chấp thuận"  the status only: the account is still given in Supabase (the page shows
+ *                      the SQL that allows the e-mail, to copy into the SQL Editor)
  *   "Spam"             the e-mail and its network are blocked; the sender sees nothing different
  * The person who asked reads the status and the message in the lobby (code + e-mail).
  */
@@ -23,12 +24,11 @@
 
 	/* the message each status starts from (edited before saving) */
 	function template(status, r) {
-		var reply = data && data.reply_email ? 'email ' + data.reply_email : 'email (ghi địa chỉ vào đây)';
 		var given = String(r.name || '').trim().split(/\s+/).pop();   /* Vietnamese names: the given name is last */
 		var hi = 'Chào ' + given + ',\n\n';
 		if (status === 'pending') { return hi + 'Mình đã nhận yêu cầu ' + r.code + ' và đang xem xét. Bạn quay lại sảnh sau ít ngày để xem kết quả nhé.'; }
-		if (status === 'needs_info') { return hi + 'Để xét yêu cầu ' + r.code + ', mình cần bạn cho biết thêm:\n- \n\nBạn trả lời qua ' + reply + ', ghi mã ' + r.code + ' ở tiêu đề thư nhé.'; }
-		if (status === 'approved') { return hi + 'Yêu cầu ' + r.code + ' đã được chấp thuận. Bạn vào sảnh Olympia Controller và bấm "Đăng nhập bằng Google" bằng đúng email ' + r.email + '. Nếu không dùng Google, bạn gửi ' + reply + ' để nhận mật khẩu.'; }
+		if (status === 'needs_info') { return hi + 'Để xét yêu cầu ' + r.code + ', mình cần bạn cho biết thêm:\n- \n\nMình sẽ liên hệ bạn qua email ' + r.email + (r.contact ? ' hoặc ' + r.contact : '') + '.'; }
+		if (status === 'approved') { return hi + 'Yêu cầu ' + r.code + ' đã được chấp thuận. Bạn vào sảnh Olympia Controller và bấm "Đăng nhập bằng Google" bằng đúng email ' + r.email + '.'; }
 		if (status === 'rejected') { return hi + 'Rất tiếc, yêu cầu ' + r.code + ' chưa được chấp thuận. Olympia Controller hiện ưu tiên các dự án Olympia cá nhân đơn lẻ. Với cuộc thi Olympia cấp trường hoặc dự án do nhiều người quản lý, bạn có thể dùng Q2T: https://q2t.web.app/'; }
 		return '';
 	}
@@ -107,13 +107,20 @@
 		});
 		box.value = r.status === pick && r.message ? r.message : template(pick, r);
 		var warn = el('p', 'meta reqWarnSm');
+		/* approving gives no account: the SQL that does, to copy into Supabase's SQL Editor */
+		var sql = el('div', 'reqSql hidden'), sqlText = "insert into public.manager_allowlist (email, note) values ('" + r.email.replace(/'/g, "''") + "', 'Yêu cầu " + r.code + "') on conflict (email) do nothing;";
+		sql.appendChild(el('code', null, sqlText));
+		var copy = el('button', 'btn sm', 'Chép lệnh'); copy.type = 'button';
+		copy.addEventListener('click', function () { if (navigator.clipboard) { navigator.clipboard.writeText(sqlText).then(function () { copy.textContent = 'Đã chép'; }, function () {}); } });
+		sql.appendChild(copy);
 		var foot = el('div', 'dlgFoot');
 		var res = el('span', 'meta'), save = el('button', 'btn primary', 'Lưu trạng thái');
 		save.type = 'button';
 		function refresh() {
 			box.disabled = pick === 'spam';
+			sql.classList.toggle('hidden', !(pick === 'approved' && !r.allowed));
 			warn.textContent = pick === 'spam' ? 'Spam: chặn email này và mạng đã gửi nó. Họ gửi tiếp vẫn thấy "đã gửi" nhưng không lưu gì; tra cứu mã này sẽ báo không tìm thấy.'
-				: pick === 'approved' ? (r.allowed ? 'Email đã có trong danh sách được phép.' : 'Lưu sẽ thêm ' + r.email + ' vào danh sách được phép: họ đăng nhập được bằng Google ngay.')
+				: pick === 'approved' ? (r.allowed ? 'Email đã có trong danh sách được phép: người này đăng nhập được.' : 'Lưu chỉ đổi trạng thái. Nhớ cấp tài khoản ở Supabase: chạy lệnh dưới trong SQL Editor (hoặc làm như trước).')
 				: 'Người yêu cầu thấy trạng thái và lời nhắn này khi tra cứu bằng mã + email.';
 		}
 		refresh();
@@ -124,11 +131,11 @@
 			try { var q = await db.rpc('admin_set_account_request_status', { p_id: r.id, p_status: pick, p_message: pick === 'spam' ? null : box.value }); out = q.error ? { error: q.error.message } : q.data; }
 			catch (e) { out = { error: e.message }; }
 			save.disabled = false;
-			if (out && out.ok) { res.textContent = 'Đã lưu: ' + STATUS[pick] + (pick === 'approved' && out.allowed ? ' · email đã được phép' : ''); load(); return; }
+			if (out && out.ok) { res.textContent = 'Đã lưu: ' + STATUS[pick] + (pick === 'approved' && !out.allowed ? ' · chưa cấp tài khoản ở Supabase' : ''); load(); return; }
 			res.textContent = 'Không lưu được: ' + ((out && out.error) || 'lỗi');
 		});
 		foot.appendChild(res); foot.appendChild(save);
-		act.appendChild(seg); act.appendChild(box); act.appendChild(warn); act.appendChild(foot);
+		act.appendChild(seg); act.appendChild(box); act.appendChild(warn); act.appendChild(sql); act.appendChild(foot);
 		c.appendChild(act);
 		return c;
 	}
@@ -140,21 +147,11 @@
 		data = q.data;
 		notice('');
 		$('#adminView').classList.remove('hidden');
-		if (document.activeElement !== $('#replyEmail')) { $('#replyEmail').value = data.reply_email || ''; }
-		if (!data.reply_email && !$('#replyMsg').textContent) { $('#replyMsg').textContent = 'Chưa có email nhận trả lời: lời nhắn mẫu sẽ để trống chỗ ghi email.'; }
 		renderFilter();
 		var list = $('#reqList'), shown = (data.requests || []).filter(matches);
 		list.textContent = '';
 		if (!shown.length) { list.appendChild(el('p', 'meta reqEmpty', 'Không có yêu cầu nào ở mục này.')); }
 		shown.forEach(function (r) { list.appendChild(card(r)); });
-	}
-
-	async function saveReply() {
-		var q = await db.rpc('admin_set_request_reply_email', { p_email: $('#replyEmail').value });
-		var d = q.error ? { error: q.error.message } : q.data;
-		$('#replyMsg').textContent = d && d.ok ? (d.reply_email ? 'Đã lưu. Các lời nhắn mẫu sẽ ghi ' + d.reply_email + '.' : 'Đã xoá: lời nhắn mẫu để trống chỗ ghi email.')
-			: d && d.error === 'email' ? 'Email không hợp lệ.' : 'Không lưu được.';
-		if (d && d.ok && data) { data.reply_email = d.reply_email; load(); }   /* the templates name it */
 	}
 
 	async function start() {
@@ -165,7 +162,6 @@
 		var a = await db.rpc('is_site_admin');
 		if (a.error) { notice('Máy chủ chưa có chức năng này (chạy migrations/0022_account_request_status.sql).'); return; }
 		if (a.data !== true) { notice('Tài khoản ' + (session.user.email || '') + ' không phải quản trị viên trang. Thêm email vào public.site_admins để dùng trang này.'); return; }
-		$('#replySave').addEventListener('click', saveReply);
 		load();
 	}
 

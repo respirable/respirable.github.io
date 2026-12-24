@@ -363,7 +363,6 @@ table.scoreTable tr.out td { opacity: .5; }
 @media (max-width: 560px) { .lookForm { grid-template-columns: 1fr; } }
 
 /* ---------- requests.html: the site admins' page (RequestsAdmin.js) ---------- */
-.adminSettings .row { align-items: flex-end; }
 .reqFilter { display: flex; gap: 8px; flex-wrap: wrap; }
 .reqFilter .btn.on { background: #0d2a52; border-color: var(--blue); color: var(--blue-2); }
 .reqFilter .n { font: 500 11px "Roboto Mono", monospace; color: var(--muted); }
@@ -395,3 +394,7 @@ table.scoreTable tr.out td { opacity: .5; }
 .reqWarnSm { margin: 0; }
 .reqAct .dlgFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 @media (max-width: 640px) { .reqKv { grid-template-columns: 1fr; } .reqAt { margin-left: 0; } }
+.reqSql { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 8px; background: var(--input); border: 1px dashed var(--line-2); }
+.reqSql code { flex: 1 1 320px; font: 12px/1.5 "Roboto Mono", Consolas, monospace; color: var(--text); overflow-wrap: anywhere; }
+.reqSql { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 8px; background: var(--input); border: 1px dashed var(--line-2); }
+.reqSql code { flex: 1 1 320px; font: 12px/1.5 "Roboto Mono", Consolas, monospace; color: var(--text); overflow-wrap: anywhere; }
