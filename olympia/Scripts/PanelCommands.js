@@ -21,6 +21,14 @@ window.GameVariables.Commands.stopSounds = function () { stopAllSounds(); };
 
 window.GameVariables.Commands.greenScreenToggle = function () { toggleGreenScreen(); };
 
+/* ---------- the contestants' score screens (podium.html) ---------- */
+
+/* args: { on } - the white frame round each seat's card */
+window.GameVariables.Commands.setPodiumBorder = function (args) {
+	window.GameVariables.PodiumBorder = !(args && args.on === false);
+	window.GameVariables.changed();
+};
+
 /* ---------- contestants ---------- */
 
 window.GameVariables.Commands.setScore = function (args) { setScore(parseInt(args.seat, 10), args.value); };

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex">
+	<title>Olympia Controller - Yêu cầu tài khoản</title>
+	<link rel="stylesheet"
+		href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Roboto+Mono:wght@500&display=swap">
+	<link rel="stylesheet" type="text/css" href="Styles/lobby.css?v=20261224a">
+	<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
+	<script src="Scripts/Config.js?v=20261224a"></script>
+	<script src="Scripts/Auth.js?v=20261224a"></script>
+	<script src="Scripts/RequestsAdmin.js?v=20261224a" defer></script>
+</head>
+
+<body>
+	<!-- the site admins' page for account requests (migrations/0022: site_admins, admin_* functions) -->
+	<main class="wrap">
+		<header class="top">
+			<div>
+				<p class="eyebrow">Olympia Controller · Quản trị trang</p>
+				<h1>Yêu cầu tài khoản</h1>
+			</div>
+			<div class="topRight">
+				<span class="meta" id="adminWho"></span>
+				<a class="btn" href="index.html">← Sảnh</a>
+			</div>
+		</header>
+
+		<p class="notice hidden" id="adminNotice"></p>
+
+		<section class="hidden" id="adminView">
+			<div class="reqFilter" id="reqFilter" role="tablist" aria-label="Lọc theo trạng thái"></div>
+			<div class="reqList" id="reqList"></div>
+		</section>
+	</main>
+</body>
+
+</html>

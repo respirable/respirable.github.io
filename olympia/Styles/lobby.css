@@ -339,3 +339,62 @@ table.scoreTable tr.out td { opacity: .5; }
 .newsDialog { overflow-y: auto; }
 .newsDialog .newsEditor, .newsDialog .newsList { flex: none; overflow: visible; }
 .newsPreview .newsBody { max-height: 320px; overflow: auto; }
+
+/* ---------- account requests: policy, code, status look-up (LobbyPublic.js, migrations/0022) ---------- */
+.reqPolicy { margin: 0; padding: 10px 12px; border-left: 3px solid var(--amber-2); background: rgba(227,179,65,.08); border-radius: 0 8px 8px 0; color: var(--text); font-size: 14px; }
+.reqPolicy a { color: var(--blue-2); overflow-wrap: anywhere; }
+.lobbyDialog .trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.reqCode { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.reqCode code { font: 700 28px/1.2 "Roboto Mono", Consolas, monospace; letter-spacing: .08em; color: var(--text); padding: 8px 14px; border: 1px dashed var(--line-2); border-radius: 8px; background: var(--input); }
+.reqBack { margin: 0; font-weight: 700; color: var(--amber-2); }
+.reqDone { display: flex; flex-direction: column; gap: 12px; }
+.lookForm { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 12px; align-items: end; }
+.lookForm input { text-transform: none; }
+#lookCode { text-transform: uppercase; font-family: "Roboto Mono", Consolas, monospace; letter-spacing: .06em; }
+.lookResult { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.lookHead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.lookStatus { padding: 5px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; color: #fff; background: #3d444d; }
+.lookStatus.pending { background: #1f4fd6; }
+.lookStatus.needs_info { background: #8a6410; }
+.lookStatus.approved { background: var(--green); }
+.lookStatus.rejected { background: #8f1d15; }
+.lookMessage { white-space: pre-wrap; padding: 12px 14px; border-radius: 8px; background: var(--input); border: 1px solid var(--line-2); font-size: 14px; line-height: 1.6; }
+.lookMessage a { color: var(--blue-2); }
+@media (max-width: 560px) { .lookForm { grid-template-columns: 1fr; } }
+
+/* ---------- requests.html: the site admins' page (RequestsAdmin.js) ---------- */
+.reqFilter { display: flex; gap: 8px; flex-wrap: wrap; }
+.reqFilter .btn.on { background: #0d2a52; border-color: var(--blue); color: var(--blue-2); }
+.reqFilter .n { font: 500 11px "Roboto Mono", monospace; color: var(--muted); }
+.reqList { display: flex; flex-direction: column; gap: 14px; }
+.reqEmpty { padding: 20px; text-align: center; }
+.reqCard { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--line-2); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.reqCard.s-pending { border-left-color: #1f4fd6; }
+.reqCard.s-needs_info { border-left-color: #c2901a; }
+.reqCard.s-approved { border-left-color: var(--green); }
+.reqCard.s-rejected { border-left-color: #8f1d15; }
+.reqHead { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.reqCodeSm { font: 700 15px "Roboto Mono", monospace; letter-spacing: .06em; padding: 3px 8px; border-radius: 6px; background: var(--input); border: 1px solid var(--line-2); }
+.reqName { font-size: 17px; }
+.reqAt { margin-left: auto; }
+.reqKv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 14px; margin: 0; font-size: 14px; }
+.reqKv dt { color: var(--muted); }
+.reqKv dd { margin: 0; overflow-wrap: anywhere; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.tag.ok { background: rgba(46,158,79,.18); color: var(--green-2); }
+.reqAbout { white-space: pre-wrap; font-size: 14px; line-height: 1.6; padding: 12px 14px; border-radius: 8px; background: var(--input); border: 1px solid var(--line); max-height: 260px; overflow: auto; }
+.reqHist summary { cursor: pointer; color: var(--muted); font-weight: 700; font-size: 13px; }
+.reqHist ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.histMsg { white-space: pre-wrap; color: var(--muted); margin-top: 2px; }
+.reqAct { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.reqSeg { height: auto; flex-wrap: wrap; }
+.reqSeg label { height: 34px; }
+.reqAct textarea { padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--input); color: var(--text); font: inherit; font-size: 14px; resize: vertical; }
+.reqAct textarea:disabled { opacity: .45; }
+.reqWarnSm { margin: 0; }
+.reqAct .dlgFoot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+@media (max-width: 640px) { .reqKv { grid-template-columns: 1fr; } .reqAt { margin-left: 0; } }
+.reqSql { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 8px; background: var(--input); border: 1px dashed var(--line-2); }
+.reqSql code { flex: 1 1 320px; font: 12px/1.5 "Roboto Mono", Consolas, monospace; color: var(--text); overflow-wrap: anywhere; }
+.reqSql { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 8px; background: var(--input); border: 1px dashed var(--line-2); }
+.reqSql code { flex: 1 1 320px; font: 12px/1.5 "Roboto Mono", Consolas, monospace; color: var(--text); overflow-wrap: anywhere; }

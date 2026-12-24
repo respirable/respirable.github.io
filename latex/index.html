@@ -2177,7 +2177,7 @@
           ['∑', '\\sum_{#?}^{#?}', C, '\\sum'], ['∏', '\\prod_{#?}^{#?}', C, '\\prod'],
           ['∫', '\\int_{#?}^{#?}', C, '\\int'], ['( )', '\\left(#0\\right)', C, '\\left( \\right)'],
           ['[ ]', '\\left[#0\\right]', C, '\\left[ \\right]'], ['{ }', '\\left\\{#0\\right\\}', C, '\\left\\{ \\right\\}'],
-          ['|x|', '\\left|#0\\right|', C, '\\left| \\right|'], ['x̄', '\\bar{#0}', C, '\\bar'], ['x⃗', '\\vec{#0}', C, '\\vec'],
+          ['|x|', '\\left|#0\\right|', C, '\\left| \\right|'], ['x̄', '\\bar{#0}', C, '\\bar'], ['x⃗', '\\vec{#0}', C, '\\vec'], ['AB→', '\\overrightarrow{#0}', C, '\\overrightarrow (arrow over several letters)'],
           ['x̂', '\\hat{#0}', C, '\\hat'], ['x̃', '\\tilde{#0}', C, '\\tilde'], ['ẋ', '\\dot{#0}', C, '\\dot'],
           ['x̅', '\\overline{#0}', C, '\\overline'], ['n k', '\\binom{#?}{#?}', C, '\\binom'],
           ['Abc', 'text', X, 'Upright text mode'],
@@ -2307,6 +2307,7 @@
           ['x̂', '\\hat{x}', 'hat'],
           ['x̄', '\\bar{x}', 'bar'],
           ['x⃗', '\\vec{x}', 'vector arrow'],
+          ['AB→', '\\overrightarrow{AB}', 'arrow over several letters'],
           ['x̃', '\\tilde{x}', 'tilde'],
           ['ẋ', '\\dot{x}', 'dot'],
           ['x̅', '\\overline{AB}', 'overline'],
@@ -2780,6 +2781,12 @@
 
         mf.focus();
         var before = mf.value;
+        // \vec is a short arrow for one letter: over a selection of several, the long one
+        if (item[1] === '\\vec{#0}') {
+          var picked = '';
+          try { picked = mf.getValue(mf.selection, 'latex'); } catch (e) { picked = ''; }
+          if (/^[^\\{}^_]{2,}$/.test(picked.replace(/\s+/g, ''))) item = ['AB→', '\\overrightarrow{#0}', C, '\\overrightarrow'];
+        }
         mf.insert(item[1], {
           format: 'latex', focus: true, scrollIntoView: true,
           selectionMode: item[2] === C ? 'placeholder' : 'after'
@@ -3314,7 +3321,73 @@
           newLine();
         }, true);
 
+        enterAccents();
         state.fieldTex = fieldLatex();
+      }
+
+      // MathLive treats an accent (\vec, \hat, \bar, \dot…) as one block: the arrow keys
+      // jump over it and a click lands before or after it, so what is under the accent
+      // cannot be reached once the caret has left it. The offsets inside still exist
+      // (setting mf.position to one works), so step into them ourselves.
+      var ACCENT = /^\\(vec|hat|bar|dot|ddot|tilde|acute|grave|breve|check|mathring)\s*\{/;
+      // the accent whose last offset is `end`: its start offset, or -1
+      function accentStart(end) {
+        var info = null;
+        try { info = mf.getElementInfo(end); } catch (e) { return -1; }
+        if (!info || !ACCENT.test(info.latex || '')) return -1;
+        // a range that starts inside the accent comes back as the whole accent, so the start
+        // is the first offset whose range to `end` is exactly the accent
+        for (var k = Math.max(0, end - 400); k < end; k++) {
+          if (mf.getValue(k, end, 'latex') === info.latex) return k;
+        }
+        return -1;
+      }
+      // [start, end] offsets of every accent in the field
+      function accentSpans() {
+        var out = [], n = mf.lastOffset;
+        for (var e = 1; e <= n; e++) { var st = accentStart(e); if (st !== -1) out.push([st, e]); }
+        return out;
+      }
+      function frame() { return new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); }); }
+      async function caretX(pos) {
+        mf.position = pos;
+        await frame();
+        var c = mf.shadowRoot && mf.shadowRoot.querySelector('.ML__caret');
+        return c ? c.getBoundingClientRect().left : null;
+      }
+      function enterAccents() {
+        // keys: after MathLive moved the caret, undo a jump over a whole accent
+        mf.addEventListener('keydown', function (e) {
+          if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || mf.mode === 'latex') return;
+          var before = mf.position, step = e.key === 'ArrowLeft' ? -1 : 1, spans = accentSpans();
+          if (!spans.length) return;
+          var to = before + step;
+          if (to < 0 || to > mf.lastOffset) return;
+          // a step that starts, ends or passes inside an accent: one offset at a time, ourselves
+          if (spans.some(function (a) { return Math.max(before, to) > a[0] && Math.min(before, to) < a[1]; })) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            mf.position = to;
+          }
+        }, true);
+        // mouse: a click on the accent's body puts the caret where it was clicked inside it
+        mf.addEventListener('pointerup', function (e) {
+          if (e.button !== 0) return;
+          var x = e.clientX;
+          setTimeout(async function () {
+            var sel = mf.selection, p = mf.position;
+            if (!sel || !sel.ranges || sel.ranges[0][0] !== sel.ranges[0][1]) return;   // a drag selected something
+            // the accent the caret landed just before or just after (the innermost one)
+            var hit = accentSpans().filter(function (a) { return a[0] === p || a[1] === p; })
+              .sort(function (a, b) { return (a[1] - a[0]) - (b[1] - b[0]); })[0];
+            if (!hit) return;
+            var start = hit[0], end = hit[1];
+            var xs = await caretX(start), xe = await caretX(end);
+            if (xs === null || xe === null || x <= xs || x >= xe) { mf.position = p; return; }
+            var first = start + 1, last = end - 1;   // the offsets inside the accent
+            mf.position = first + Math.round((x - xs) / (xe - xs) * (last - first));
+          }, 0);
+        });
       }
 
       function boot() {

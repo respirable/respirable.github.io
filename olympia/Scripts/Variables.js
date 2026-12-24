@@ -357,6 +357,7 @@
 	gameVariables.TieBreakQuestions = [];            /* [{ text, answer }] - put in order, as many as needed */
 
 	/* published for the control panel (read by StateSync.js - keep these names) */
+	gameVariables.PodiumBorder = true;          /* podium.html: the white frame round the card (control panel, PanelCommands.js) */
 	gameVariables.SummaryState = { showing: false, index: -1, order: [], entry: null };   /* score summary (key M) */
 	gameVariables.TimerState = null;                 /* the running clock */
 	gameVariables.BedState = null;                   /* the round bed position */
