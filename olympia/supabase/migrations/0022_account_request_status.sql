@@ -1,13 +1,14 @@
 -- =====================================================================================
 -- Olympia Controller - account requests with a short code, a status the site owner sets, and a
--- page where the person who asked looks it up. Run AFTER 0001-0021. Safe to run again.
+-- page where the person who asked looks it up. Run AFTER 0001-0021 (it uses 0013's
+-- site_admins / is_site_admin). Safe to run again.
 --
 --   - every request gets a short code (YC-7K3P9Q): shown after sending, in the owner's e-mail
 --   - status: pending ("Đang duyệt", on arrival) / needs_info ("Yêu cầu thêm thông tin") /
 --     approved ("Được chấp thuận") / rejected ("Từ chối") / spam (never shown to anyone), with the
 --     owner's message and a history of every change
 --   - lookup_account_request(code, email): both must match; tries are limited
---   - the site's admins (site_admins - added here by SQL, once) read and set statuses on
+--   - the site's admins (site_admins of 0013: the accounts that also post announcements) read and set statuses on
 --     requests.html. "approved" only sets the status: the account is still given in Supabase
 --     (manager_allowlist / Authentication), as before. "spam" blocks the e-mail and the network
 --     it came from (later requests from them look sent but are not stored)
@@ -16,8 +17,11 @@
 --     no throwaway e-mail domains, a real introduction (10 words at least, 3 links at most). The
 --     Edge Function adds a hidden trap field and a minimum time on the form.
 --
--- After running this file:
---   insert into public.site_admins (email) values ('<email của bạn>') on conflict do nothing;
+-- After running this file - if your account is not a site admin yet (0013: it already is if you
+-- post announcements from the lobby):
+--   insert into public.site_admins (user_id)
+--   select id from auth.users where email = lower('<email của bạn>')
+--   on conflict do nothing;
 -- and deploy supabase/functions/request-account again.
 -- =====================================================================================
 
@@ -78,23 +82,8 @@ insert into public.account_request_events (request_id, status, at)
 	where not exists (select 1 from public.account_request_events e where e.request_id = r.id);
 
 -- ---------- 2. the site's admins ---------------------------------------------------------
-
-create table if not exists public.site_admins (
-	email    text primary key check (email = lower(email)),
-	added_at timestamptz not null default now()
-);
-alter table public.site_admins enable row level security;   -- no policies: SQL Editor only
-
-create or replace function public.is_site_admin() returns boolean
-language sql stable security definer set search_path = '' as $$
-	select auth.uid() is not null
-		and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, true) = false
-		and exists (
-			select 1 from auth.users u join public.site_admins s on s.email = lower(u.email)
-			where u.id = auth.uid())
-$$;
-revoke execute on function public.is_site_admin() from public, anon;
-grant  execute on function public.is_site_admin() to authenticated;
+-- public.site_admins (user_id) and public.is_site_admin() come from 0013 and are used as they
+-- are (the announcements and the news pictures rely on them too): nothing is redefined here.
 
 -- ---------- 3. spam guards ---------------------------------------------------------------
 

@@ -1,7 +1,8 @@
 /*
  * Olympia Controller - the site admins' page for account requests (requests.html).
  *
- * Only an account whose e-mail is on site_admins (migrations/0022, added by SQL) gets anything:
+ * Only a site admin (public.site_admins / is_site_admin, migrations/0013 - the accounts that also
+ * post announcements) gets anything:
  * every function checks it again in the database. The page lists the requests (newest first,
  * filtered by status), shows each one's details and history, and sets a status with a message
  * - the message box starts from a template for that status and can be edited before saving.
@@ -161,7 +162,7 @@
 		$('#adminWho').textContent = session.user.email || '';
 		var a = await db.rpc('is_site_admin');
 		if (a.error) { notice('Máy chủ chưa có chức năng này (chạy migrations/0022_account_request_status.sql).'); return; }
-		if (a.data !== true) { notice('Tài khoản ' + (session.user.email || '') + ' không phải quản trị viên trang. Thêm email vào public.site_admins để dùng trang này.'); return; }
+		if (a.data !== true) { notice('Tài khoản ' + (session.user.email || '') + ' không phải quản trị viên trang (public.site_admins, migrations/0013 - cũng là người đăng thông báo).'); return; }
 		load();
 	}
 
