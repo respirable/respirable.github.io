@@ -554,6 +554,8 @@
 			room = window.OlympiaPublicRoom.connect(code, {
 				presence: { role: 'player', seat: seat },   /* the control panel shows this seat as connected */
 				onAsset: function (a) { if (a && a.key && a.data) { assets = {}; assets[a.key] = a.data; render(); } },
+				/* the engine measures how long this device takes to reach it (PlayerActions.js) */
+				onPing: function (m) { if (fast && fastReady) { fast.send({ type: 'broadcast', event: 'press', payload: { kind: 'pong', id: m.id.slice(0, 16) } }).catch(function () {}); } },
 				onState: function (s) {
 					var prevKey = (answerTarget() || {}).key;
 					snap = s;
