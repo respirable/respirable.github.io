@@ -71,7 +71,7 @@
   // ── game state ──
   let G = null;
   const id = (r, c) => r + '-' + c;
-  const roomName = (rid) => { const [r, c] = rid.split('-').map(Number); return 'H' + (r + 1) + '·' + (c + 1); };
+  const roomName = (rid) => { const [r, c] = rid.split('-').map(Number); return 'Hàng ' + (r + 1) + ', phòng ' + (c + 1); };
 
   function newGame() {
     const seed = params.get('seed');
@@ -111,30 +111,37 @@
     const open = G && G.phase === 'maze' ? moves() : [];
     ROWS.forEach((n, r) => {
       const row = document.createElement('div');
-      row.className = 'row'; row.dataset.label = 'H' + (r + 1);
+      row.className = 'row';
+      if (G && G.phase === 'maze' && r === G.row && !G.fwdOpen && r + 1 < ROWS.length) row.classList.add('blocked');
+      const prize = document.createElement('span');
+      prize.className = 'prize'; prize.textContent = fmt(VAL[r]); prize.setAttribute('aria-hidden', 'true');
+      row.appendChild(prize);
       for (let c = 0; c < n; c++) {
         const rid = id(r, c);
         const b = document.createElement('button');
         b.className = 'room'; b.dataset.id = rid; b.type = 'button';
-        b.setAttribute('aria-label', 'Hàng ' + (r + 1) + ', phòng ' + (c + 1));
+        if (c === 0) b.style.gridColumnStart = 2 + (7 - n) / 2; // every row is centred on the same 7 columns
+        let state = '';
         if (!G) { b.disabled = true; }
         else if (exitMode) {
           b.classList.add('dark');
-          if (rid === G.exit.at) b.classList.add('current');
+          b.disabled = G.exit.stage !== 'move';
+          if (rid === G.exit.at) { b.classList.add('current'); state = ', bạn đang đứng đây'; }
           if (G.exit.done.includes(rid)) b.classList.add('revealed');
           b.textContent = rid === G.exit.at ? '●' : '';
         } else {
-          if (G.path.includes(rid)) { b.classList.add('visited'); b.textContent = String(G.path.indexOf(rid) + 1); }
-          if (rid === G.cur) b.classList.add('current');
-          if (open.includes(rid)) b.classList.add('open');
-          else if (!G.path.includes(rid)) b.classList.add('dim');
+          if (G.path.includes(rid)) { b.classList.add('visited'); b.textContent = String(G.path.indexOf(rid) + 1); state = ', đã qua, thứ ' + b.textContent; }
+          if (rid === G.cur) { b.classList.add('current'); state = ', bạn đang đứng đây'; }
+          if (open.includes(rid)) { b.classList.add('open'); state = ', vào được'; }
           if (!open.includes(rid)) b.disabled = true;
         }
+        b.setAttribute('aria-label', roomName(rid) + state);
         row.appendChild(b);
       }
       mazeEl.appendChild(row);
     });
     door.classList.toggle('open', !!(exitMode && G.exit.stage === 'move' && G.exit.idx === 0));
+    door.disabled = !(exitMode && G.exit.stage === 'move');
     $('#money').textContent = fmt(G ? G.money : 0);
     $('#roomCount').textContent = G ? G.path.length : 0;
     $('#exitBtn').disabled = !(G && G.phase === 'maze' && G.path.length > 0);
@@ -160,18 +167,16 @@
   function roomIntro(rid) {
     const room = G.rooms[rid];
     const label = room.kind === 'surprise' ? 'Surprise Room' : (room.kind === 'jackpot' ? 'Câu hỏi đặc biệt' : ROW_NAMES[room.row]);
-    const val = room.kind === 'surprise' ? 'Không có tiền' : fmt(room.kind === 'jackpot' ? JACKPOT : room.value);
+    const val = room.kind === 'surprise' ? 'Phòng này không có tiền.' : `Đúng thì được <b>${fmt(room.kind === 'jackpot' ? JACKPOT : room.value)}</b>.`;
     stage.innerHTML = `<div class="card">
-      <p class="eyebrow">Hàng ${room.row + 1} · Phòng ${room.col + 1}</p>
       <h2>${label}</h2>
-      <div class="qHead"><span class="fine">${introText(room)}</span><span class="val ${room.kind === 'jackpot' ? 'jackpot' : ''}">${val}</span></div>
+      <p class="lead">${introText(room)} ${val}</p>
       <button class="btn primary big" id="goBtn">Sẵn sàng</button></div>`;
     $('#goBtn').focus();
     $('#goBtn').onclick = () => (room.kind === 'surprise' ? runSurprise(rid) : runQuestion(rid));
   }
   function introText(room) {
-    if (room.kind === 'surprise') return 'Các ký hiệu sẽ được gán số rồi chớp qua hai lượt. Hãy nhớ hết.';
-    if (room.kind === 'jackpot') return 'Phòng này giấu câu hỏi trị giá 150.000.';
+    if (room.kind === 'surprise') return 'Mỗi ký hiệu được gán một số, chớp qua hai lượt. Số nào điền sai thì phải nhớ tới lúc ra.';
     return [
       'Một phép tính, bốn đáp án.',
       'Một dãy chữ số hiện lên rồi biến mất. Được chọn 2 lần.',
@@ -217,7 +222,7 @@
     return {
       view: `<div class="bigNum">${s}</div>`, viewSec: len <= 10 ? 8 : 9,
       prompt: `<p class="prompt">Dãy có ${len} chữ số. ${ask}</p>`,
-      options: opts.map((d) => ({ html: `<span style="font-family:var(--mono)">${d}</span>`, correct: d === right, item: d })),
+      options: opts.map((d) => ({ html: d, correct: d === right, item: d })),
       attempts: 2, wrongItems: [s.slice(-4)],
     };
   }
@@ -354,11 +359,11 @@
     const q = genFor(room.row);
     const value = room.kind === 'jackpot' ? JACKPOT : room.value;
     stage.innerHTML = `<div class="card">
-      <div class="qHead"><span class="eyebrow">Hàng ${room.row + 1} · ${ROW_NAMES[room.row]}</span><span class="clock" id="clock">${Q_TIME}</span></div>
+      <div class="qHead"><h2>${ROW_NAMES[room.row]}</h2><span class="clock" id="clock">${Q_TIME}</span></div>
       <div class="timer" id="timer"><i></i></div>
       <div class="view" id="view"></div>
       <div id="ask" hidden></div>
-      <p class="feedback" id="fb"></p></div>`;
+      <p class="feedback" id="fb" role="status"></p></div>`;
     const view = $('#view'), ask = $('#ask'), bar = $('#timer i'), clock = $('#clock');
     const t0 = performance.now();
     let attemptsLeft = q.attempts, over = false;
@@ -368,14 +373,14 @@
       const left = Math.max(0, Q_TIME - (performance.now() - t0) / 1000);
       bar.style.transform = `scaleX(${left / Q_TIME})`;
       clock.textContent = Math.ceil(left);
-      $('#timer').classList.toggle('low', left < 8);
+      $('#timer').classList.toggle('low', left < 8); clock.classList.toggle('low', left < 8);
       if (left <= 0 && !over) finish(false, null);
     }, 100);
 
     const showAsk = () => {
       view.hidden = true;
       ask.hidden = false;
-      ask.innerHTML = q.prompt + `<div class="opts">${q.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${o.html}</span></button>`).join('')}</div>`;
+      ask.innerHTML = q.prompt + `<div class="opts">${q.options.map((o, i) => `<button class="opt" data-i="${i}">${o.html}</button>`).join('')}</div>`;
       ask.querySelectorAll('.opt').forEach((b) => (b.onclick = () => choose(Number(b.dataset.i), b)));
     };
     if (q.viewSec) later(showAsk, q.viewSec * 1000); else showAsk();
@@ -393,7 +398,7 @@
       const fb = $('#fb');
       if (ok) {
         sfx.good(); G.money += value;
-        fb.className = 'feedback good'; fb.textContent = 'Đúng! +' + fmt(value);
+        fb.className = 'feedback good'; fb.textContent = 'Đúng, thêm ' + fmt(value) + ' vào vali.';
         G.el[rid] = [q.options[i].item];
       } else {
         sfx.bad();
@@ -413,11 +418,11 @@
     const syms = shuffle(SYMBOLS).slice(0, n);
     const nums = []; while (nums.length < n) { const v = ri(1, 300); if (!nums.includes(v)) nums.push(v); }
     stage.innerHTML = `<div class="card">
-      <div class="qHead"><span class="eyebrow">Surprise Room</span><span class="clock" id="clock"></span></div>
+      <div class="qHead"><h2>Surprise Room</h2><span class="clock" id="clock"></span></div>
       <p class="prompt" id="sPrompt">Nhớ số gán cho từng ký hiệu. Mỗi số chớp ${String(FLASH_MS / 1000).replace('.', ',')} giây, hai lượt.</p>
       <div class="symRow" id="syms">${syms.map((s) => `<div class="sym"><span>${s}</span><span class="n"></span></div>`).join('')}</div>
-      <div class="row-actions" id="sAct" hidden style="margin-top:18px"><button class="btn primary" id="sDone">Xong</button></div>
-      <p class="feedback" id="fb"></p></div>`;
+      <div class="row-actions" id="sAct" hidden><button class="btn primary" id="sDone">Xong</button></div>
+      <p class="feedback" id="fb" role="status"></p></div>`;
     const cells = [...stage.querySelectorAll('.sym')];
     let step = 0;
     const seq = [...Array(n).keys(), ...Array(n).keys()];
@@ -431,7 +436,7 @@
 
     function askBack() {
       $('#sPrompt').textContent = 'Điền lại số của từng ký hiệu.';
-      cells.forEach((c) => { c.querySelector('.n').outerHTML = '<input inputmode="numeric" maxlength="3" aria-label="Số">'; });
+      cells.forEach((c, i) => { c.querySelector('.n').outerHTML = `<input inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Số của ${syms[i]}">`; });
       $('#sAct').hidden = false;
       const inputs = stage.querySelectorAll('.sym input');
       inputs[0].focus();
@@ -462,16 +467,15 @@
     setPhase('maze');
     let msg = '';
     if (!ok && G.row > 0) {
-      if (R() < 0.5) { G.fwdOpen = false; msg = 'Cửa lên hàng sau đã bị chặn. Hãy đi ngang.'; }
-      else { G.sideLeft = G.sideLeft === null ? 1 : Math.min(G.sideLeft, 1); msg = 'Lối ngang bị chặn: chỉ còn đi thêm 1 phòng trong hàng này.'; }
+      if (R() < 0.5) { G.fwdOpen = false; msg = G.row + 1 < ROWS.length ? 'Lối lên hàng sau đã bị chặn, chỉ còn đi ngang.' : ''; }
+      else { G.sideLeft = G.sideLeft === null ? 1 : Math.min(G.sideLeft, 1); msg = moves().some((m) => G.rooms[m].row === G.row) ? 'Trong hàng này chỉ còn đi ngang được 1 phòng.' : 'Không đi ngang được nữa, chỉ còn lên hàng sau.'; }
     }
     drawMaze();
     if (!moves().length) return stuck();
-    note.textContent = msg || 'Chọn phòng tiếp theo, hoặc thoát mê cung.';
+    note.textContent = msg;
     note.className = 'mazeNote' + (msg ? ' bad' : '');
-    stage.innerHTML = `<div class="card"><p class="eyebrow">Đã qua ${G.path.length} phòng</p>
-      <h2>Đi tiếp hay thoát?</h2>
-      <p class="lead">Các phòng tô màu là phòng bạn vào được. Thoát bây giờ thì phải đi ngược ${G.path.length} phòng, có ${G.path.length * EXIT_PER_ROOM} giây.</p>
+    stage.innerHTML = `<div class="card"><h2>Đi tiếp hay thoát?</h2>
+      <p class="lead">Đi tiếp: chọn một phòng tô màu. Thoát bây giờ: đi ngược ${G.path.length} phòng trong ${G.path.length * EXIT_PER_ROOM} giây.</p>
       <div class="row-actions"><button class="btn" id="exitBtn2">Thoát mê cung</button></div></div>`;
     $('#exitBtn2').onclick = startExit;
   }
@@ -480,8 +484,8 @@
     G.stuck = true;
     const lost = G.money / 2; G.money -= lost;
     drawMaze();
-    note.textContent = 'Không còn phòng nào để đi.'; note.className = 'mazeNote bad';
-    stage.innerHTML = `<div class="card"><p class="eyebrow">Bị kẹt</p><h2>Không còn lối đi</h2>
+    note.textContent = ''; note.className = 'mazeNote';
+    stage.innerHTML = `<div class="card"><h2>Bị kẹt, không còn phòng nào để đi</h2>
       <p class="lead">Bạn mất một nửa số tiền (${fmt(lost)}) và phải thoát ngay.</p>
       <button class="btn primary" id="goExit">Bắt đầu thoát</button></div>`;
     $('#goExit').onclick = startExit;
@@ -492,15 +496,15 @@
   function startExit() {
     if (!G.path.length) return;
     clearAll();
+    note.textContent = ''; note.className = 'mazeNote';
     if (G.money <= 0) return beginWalk();
     setPhase('offer');
     const factor = Math.max(0.1, 0.9 - 0.04 * elCount());
     G.offer = Math.max(500, Math.round((G.money * factor) / 500) * 500);
     drawMaze();
-    stage.innerHTML = `<div class="card"><p class="eyebrow">Lời đề nghị</p>
-      <h2>Cầm tiền, hay liều đi ra?</h2>
-      <p class="lead">Bạn đang có ${fmt(G.money)} trong vali. Nhận lời đề nghị thì chắc chắn có số tiền dưới đây, dù đi ra được hay không. Từ chối thì ra được mới có tiền, không ra được thì trắng tay.</p>
+    stage.innerHTML = `<div class="card"><h2>Lời đề nghị</h2>
       <div class="offerAmt">${fmt(G.offer)}</div>
+      <p class="lead">Nhận thì chắc chắn có số tiền này, dù ra được hay không. Từ chối thì ra được mới có ${fmt(G.money)} trong vali, không ra được là trắng tay.</p>
       <div class="row-actions"><button class="btn primary" id="take">Nhận</button><button class="btn" id="reject">Từ chối</button></div></div>`;
     $('#take').onclick = () => { G.offerTaken = true; beginWalk(); };
     $('#reject').onclick = () => { G.offerTaken = false; beginWalk(); };
@@ -510,13 +514,13 @@
     const limit = G.path.length * EXIT_PER_ROOM;
     G.exit = { idx: G.path.length - 1, at: G.cur, stage: 'recall', done: [], end: performance.now() + limit * 1000, limit, over: false, half: false };
     setPhase('exit');
-    note.textContent = 'Đèn đã tắt. Đi ngược đúng lộ trình về lối ra.'; note.className = 'mazeNote';
+    note.textContent = 'Đèn đã tắt.'; note.className = 'mazeNote';
     drawMaze();
     stage.innerHTML = `<div class="card">
-      <div class="qHead"><span class="eyebrow">Đường ra</span><span><span class="exitClock" id="eClock"></span><span id="pen"></span></span></div>
+      <div class="qHead"><h2>Đường ra</h2><span class="exitTime"><span id="pen"></span><span class="exitClock" id="eClock"></span></span></div>
       <div class="timer" id="timer"><i></i></div>
       <div id="ePanel"></div>
-      <div class="row-actions" style="margin-top:16px"><button class="btn ghost" id="seqBtn">Nhập cả dãy (chỉ nhận 1/2)</button></div></div>`;
+      <div class="row-actions seqRow"><button class="btn ghost" id="seqBtn">Nhập cả dãy, nhận một nửa tiền</button></div></div>`;
     $('#seqBtn').onclick = openSequence;
     every(exitTick, 100);
     exitTick();
@@ -550,9 +554,9 @@
       return later(() => toMove(), 900);
     }
     p.innerHTML = `<div class="field"><label for="rIn">Số của phòng bạn đang đứng</label>
-      <input id="rIn" inputmode="numeric" autocomplete="off" placeholder="vd. 42 hoặc 3 7 0 9">
+      <input id="rIn" type="text" autocomplete="off" placeholder="42 hoặc 3 7 0 9">
       <small>Phòng có nhiều số thì nhập hết, cách nhau bằng dấu cách, thứ tự tùy ý. Sai bị trừ ${WRONG_RECALL} giây.</small></div>
-      <div class="row-actions"><button class="btn primary" id="rOk">Xác nhận</button></div><p class="feedback" id="fb"></p>`;
+      <div class="row-actions"><button class="btn primary" id="rOk">Xác nhận</button><p class="feedback" id="fb" role="status"></p></div>`;
     const inp = $('#rIn'); inp.focus();
     const submit = () => {
       if (ex.over) return;
@@ -563,31 +567,32 @@
       inp.select();
     };
     $('#rOk').onclick = submit;
-    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }); // else the same Enter also clicks the room that takes focus
   }
 
   function toMove() {
     const ex = G.exit; if (ex.over) return;
     ex.stage = 'move'; drawMaze();
-    $('#ePanel').innerHTML = `<p class="prompt">${ex.idx === 0 ? 'Bấm <b>Lối ra</b> bên dưới mê cung.' : 'Bấm vào phòng bạn đã đi qua <b>ngay trước</b> phòng này.'}</p><p class="feedback" id="fb"></p>`;
+    $('#ePanel').innerHTML = `<p class="prompt">${ex.idx === 0 ? 'Bấm <b>Lối ra</b> bên dưới mê cung.' : 'Bấm vào phòng bạn đã đi qua <b>ngay trước</b> phòng này.'}</p><p class="feedback" id="fb" role="status"></p>`;
+    const here = $('.room.current', mazeEl); if (here) here.focus({ preventScroll: true });
   }
 
   function exitPick(target, el) {
     const ex = G.exit; if (!ex || ex.over || ex.stage !== 'move') return;
     const right = ex.idx === 0 ? 'door' : G.path[ex.idx - 1];
     if (target === right) {
-      if (target === 'door') return endWalk(true, 'Bạn đã ra khỏi mê cung.');
+      if (target === 'door') return endWalk(true, '');
       ex.idx--; return recallPanel();
     }
     sfx.klaxon();
     el.classList.add('wrongPick'); later(() => el.classList.remove('wrongPick'), 450);
-    const fb = $('#fb'); if (fb) { fb.className = 'feedback bad'; fb.textContent = 'Sai đường! Đồng hồ vẫn chạy.'; }
+    const fb = $('#fb'); if (fb) { fb.className = 'feedback bad'; fb.textContent = 'Sai đường. Đồng hồ vẫn chạy.'; }
   }
 
   function openSequence() {
     const ex = G.exit; if (ex.over) return;
     $('#ePanel').innerHTML = `<div class="field"><label for="sIn">Toàn bộ dãy số</label>
-      <textarea id="sIn" inputmode="numeric" placeholder="Mọi số của mọi phòng, thứ tự tùy ý"></textarea>
+      <textarea id="sIn" autocomplete="off" placeholder="Mọi số của mọi phòng, thứ tự tùy ý"></textarea>
       <small>Đúng hết thì ra ngay với một nửa số tiền. Sai một số là thua.</small></div>
       <div class="row-actions"><button class="btn danger" id="sOk">Nộp cả dãy</button><button class="btn ghost" id="sBack">Quay lại</button></div>`;
     $('#seqBtn').hidden = true;
@@ -613,17 +618,15 @@
     mazeEl.querySelectorAll('.room').forEach((b) => { b.disabled = true; b.classList.remove('open'); });
     $('#exitBtn').disabled = true;
     note.textContent = ''; note.className = 'mazeNote';
-    const route = G.path.map((rid, i) => `<div><span>${i + 1}. ${roomName(rid)}</span><span>${(G.el[rid] || []).join(', ') || '—'}</span></div>`).join('');
+    const route = G.path.map((rid) => `<tr><th scope="row">${roomName(rid)}</th><td>${(G.el[rid] || []).map((x) => `<span>${x}</span>`).join(' ') || 'không có số'}</td></tr>`).join('');
     const sideNote = G.offerTaken
       ? `Bạn đã nhận lời đề nghị ${fmt(G.offer)}. Nếu từ chối, bạn ${ok ? 'đã nhận ' + fmt(earned) : 'đã trắng tay'}.`
       : (G.offer ? `Lời đề nghị bạn từ chối là ${fmt(G.offer)}.` : '');
-    stage.innerHTML = `<div class="card result"><p class="eyebrow">${esc(why)}</p>
-      <h1 class="${ok ? 'win' : 'lose'}">${ok ? 'Thoát thành công' : 'Không thoát được'}</h1>
+    stage.innerHTML = `<div class="card result"><h1>${ok ? 'Bạn đã ra khỏi mê cung' : 'Bạn không ra được'}</h1>
       <div class="offerAmt">${fmt(final)}</div>
-      <p class="lead">${sideNote}${G.stuck ? ' Bạn bị kẹt nên đã mất một nửa số tiền trước khi thoát.' : ''}${ex.half && ok ? ' Nhập cả dãy nên chỉ nhận một nửa.' : ''}</p>
-      <p class="fine">Lộ trình và dãy số của từng phòng (${elCount()} số):</p>
-      <div class="route">${route}</div>
-      <div class="row-actions"><button class="btn primary" id="again">Chơi lại</button></div></div>`;
+      <p class="lead">${esc(why)} ${sideNote}${G.stuck ? ' Bạn bị kẹt nên đã mất một nửa số tiền trước khi thoát.' : ''}${ex.half && ok ? ' Nhập cả dãy nên chỉ nhận một nửa.' : ''}</p>
+      <div class="row-actions"><button class="btn primary" id="again">Chơi lại</button></div>
+      <table class="route"><caption>${elCount()} số phải nhớ, theo thứ tự các phòng đã vào</caption><tbody>${route}</tbody></table></div>`;
     $('#again').onclick = () => start();
   }
 
@@ -649,9 +652,8 @@
     guarding = true;
     setPhase('maze');
     drawMaze();
-    note.textContent = 'Bấm phòng ở hàng 1 để vào mê cung.';
-    stage.innerHTML = `<div class="card"><p class="eyebrow">Lối vào</p><h2>Vào mê cung</h2>
-      <p class="lead">Phòng đầu tiên ở hàng dưới cùng. Từ đây về sau, đừng rời tab này.</p></div>`;
+    stage.innerHTML = `<div class="card"><h2>Vào mê cung</h2>
+      <p class="lead">Bấm phòng tô màu ở hàng dưới cùng. Từ giờ đừng rời tab này.</p></div>`;
   }
   function abort(reason) {
     if (!guarding || !G || G.phase === 'result') return;

@@ -18,46 +18,45 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <script>try { var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&icon_names=door_open,logout&display=block" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<link rel="stylesheet" href="style.css?v=2">
-<script defer src="game.js?v=1"></script>
+<link rel="stylesheet" href="style.css?v=3">
+<script defer src="game.js?v=2"></script>
 </head>
 <body class="phase-start">
 <header class="bar">
   <a class="brand" href="/">respirable</a>
   <span class="title">The Exit Sequence</span>
   <div class="stats">
-    <span class="stat"><small>Vali</small><b id="money">0</b></span>
-    <span class="stat"><small>Phòng</small><b id="roomCount">0</b></span>
-    <button id="exitBtn" class="btn" disabled><span class="vt-icon">logout</span>Thoát</button>
+    <span class="stat">Vali <b id="money">0</b></span>
+    <span class="stat">Phòng <b id="roomCount">0</b></span>
   </div>
+  <button id="exitBtn" class="btn" disabled>Thoát</button>
 </header>
 
 <main class="layout">
   <section class="mazeWrap" aria-label="Mê cung">
     <div id="maze" class="maze"></div>
-    <div id="door" class="door" role="button" tabindex="-1"><span class="vt-icon">door_open</span>Lối vào / Lối ra</div>
-    <p id="mazeNote" class="mazeNote"></p>
+    <div class="row doorRow"><button id="door" class="door" type="button" disabled>Lối vào / Lối ra</button></div>
+    <p id="mazeNote" class="mazeNote" role="status"></p>
   </section>
 
-  <section id="stage" class="stage" aria-live="polite"></section>
+  <section id="stage" class="stage"></section>
 </main>
 
 <template id="tplStart">
   <div class="card intro">
-    <p class="eyebrow">Trò chơi trí nhớ</p>
-    <h1>The Exit <span>Sequence</span></h1>
-    <p class="lead">Mê cung có 31 phòng xếp thành 7 hàng. Mỗi phòng là một câu hỏi toán trắc nghiệm. Đáp án đúng, hoặc toàn bộ đáp án nếu bạn sai, đều thành những con số bạn phải nhớ để tìm đường ra. Danh sách đó không bao giờ hiện lại.</p>
-    <ol class="rules">
-      <li><b>Đi:</b> sang bất kỳ phòng nào chưa vào trong hàng, hoặc lên bất kỳ phòng nào của hàng sau. Không lùi, không vào lại phòng cũ.</li>
-      <li><b>Trả lời sai:</b> ngẫu nhiên hoặc bị chặn lối lên hàng sau, hoặc chỉ còn đi ngang được 1 phòng. Bị kẹt thì mất một nửa số tiền và phải thoát ngay.</li>
-      <li><b>Thoát:</b> sau hàng 1, lúc nào cũng được. Bạn nhận một lời đề nghị tiền, rồi đi ngược đúng lộ trình trong bóng tối. Ở mỗi phòng phải nhập đúng (các) số của phòng đó. Mỗi phòng 10 giây; nhập sai trừ 3 giây.</li>
-      <li><b>Nhập cả dãy:</b> gõ toàn bộ dãy số một lần để ra ngay, nhưng chỉ nhận một nửa số tiền. Sai một số là thua.</li>
-    </ol>
-    <p class="fine">Trò chơi chạy toàn màn hình. Rời tab hoặc thoát toàn màn hình thì ván bị hủy ngay.</p>
-    <p id="abortNote" class="warn" hidden></p>
+    <h1>The Exit Sequence</h1>
+    <p id="abortNote" class="warn" role="alert" hidden></p>
+    <p class="lead">Mê cung có 31 phòng, mỗi phòng một câu hỏi toán trắc nghiệm. Trả lời đúng thì được số tiền ghi ở đầu hàng, và phải nhớ một con số. Trả lời sai thì phải nhớ nhiều số hơn. Muốn ra, bạn đi ngược lại từng phòng và đọc đúng số của phòng đó. Trò chơi không bao giờ cho xem lại các số.</p>
+    <dl class="rules">
+      <div><dt>Câu hỏi</dt><dd>35 giây mỗi câu, tính cả thời gian xem đề.</dd></div>
+      <div><dt>Đi</dt><dd>Sang phòng bất kỳ chưa vào trong hàng, hoặc lên phòng bất kỳ của hàng sau. Không lùi, không vào lại phòng cũ.</dd></div>
+      <div><dt>Trả lời sai</dt><dd>Từ hàng 2, một trong hai chuyện xảy ra: lối lên hàng sau bị chặn, hoặc chỉ còn đi ngang được 1 phòng. Bị kẹt thì mất một nửa số tiền và phải thoát ngay.</dd></div>
+      <div><dt>Thoát</dt><dd>Lúc nào cũng được, sau hàng 1. Bạn nhận một lời đề nghị tiền rồi đi ngược đúng lộ trình trong bóng tối, 10 giây cho mỗi phòng. Nhập sai trừ 3 giây.</dd></div>
+      <div><dt>Nhập cả dãy</dt><dd>Khi đang thoát, gõ toàn bộ các số một lần để ra ngay với một nửa số tiền. Sai một số là thua.</dd></div>
+      <div><dt>Hủy ván</dt><dd>Rời tab hoặc thoát toàn màn hình là mất ván đang chơi.</dd></div>
+    </dl>
     <button id="startBtn" class="btn primary big">Bắt đầu</button>
   </div>
 </template>
