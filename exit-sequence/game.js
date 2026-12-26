@@ -12,6 +12,7 @@
   const SURPRISE_INPUT = 35;    // seconds to type the numbers back
   const FLASH_MS = 900;
   const CUBIC_CHANCE = 0.0075;  // per question room in rows 6 and 7
+  const EXP_CHANCE = 1 / 50000; // the same, for the integral with e^f(x) in it
   const GRAPH_SEC = 10;         // the cubic's graph is gone after this; the question stays
   const EXIT_PER_ROOM = 10;     // seconds
   const WRONG_RECALL = 3;       // seconds lost per wrong recall
@@ -86,7 +87,7 @@
       const r = ri(1, 6), rid = id(r, ri(0, ROWS[r] - 1));
       if (rooms[rid].kind === 'q') { rooms[rid].kind = 'surprise'; placed++; }
     }
-    Object.values(rooms).forEach((m) => { if (m.row >= 5 && m.kind !== 'surprise') m.cubic = params.has('cubic') || R() < CUBIC_CHANCE; });
+    Object.values(rooms).forEach((m) => { if (m.row >= 5 && m.kind !== 'surprise') m.cubic = params.get('cubic') === 'exp' || R() < EXP_CHANCE ? 'exp' : params.has('cubic') || R() < CUBIC_CHANCE; });
     G = {
       phase: 'maze', rooms, money: 0, path: [], el: {}, row: -1, cur: null,
       fwdOpen: true, sideLeft: null, stuck: false, offer: 0, offerTaken: false, exit: null,
@@ -415,6 +416,27 @@
 
   // Each returns null when the draw is unusable, else { type, ask, right, wrong, ...what a checker needs }
   const signed = (v) => (v < 0 ? ' - ' + -v : ' + ' + v);
+  // which (x; m) gives f(x) / [f(x^2 - N) + m]^2 the property ok; the options are x and -x crossed with a good m and a bad one
+  function pairAsk(f, ok, what) {
+    const xs = [], Ds = []; for (let D = -12; D <= 12; D++) if (D) Ds.push(D);
+    const works = (x, D) => ok(f(x) / (D * D));
+    for (let x = 5; x <= 60; x++) [x, -x].forEach((v) => { if (Ds.some((D) => Math.abs(D) > 1 && works(v, D))) xs.push(v); });
+    if (!xs.length) return null;
+    const x = pick(xs), u = ri(-3, 4), N = x * x - u, fu = f(u);
+    const good = Ds.filter((D) => Math.abs(D) > 1 && works(x, D)), bad = Ds.filter((D) => !works(x, D));
+    if (!Number.isInteger(fu) || !bad.length) return null;
+    const D = pick(good), E = pick(bad), m1 = D - fu, m2 = E - fu;
+    if (works(-x, D) || works(-x, E) || new Set([x, -x, m1, m2]).size < 4) return null;
+    const opt = (p, q) => ({ html: tex(`(${p};\\ ${q})`), item: [String(p), String(q)] });
+    return { x, N, m1, m2, ask: `Cặp số nguyên ${tex('(x;\\ m)')} nào làm cho ${tex(`\\dfrac{f(x)}{\\left[f(x^2 - ${N}) + m\\right]^2}`)} ${what}?`, right: opt(x, m1), wrong: [opt(x, m2), opt(-x, m1), opt(-x, m2)] };
+  }
+  function expIntegral({ f }) {
+    const a = ri(-3, 1), b = a + ri(1, 3), sq = simpson((x) => f(x) ** 2, a, b), ex = simpson((x) => Math.exp(f(x)), a, b), v = sq + ex, right = Math.round(v);
+    // both terms must matter, and the rounding must not hang on the last digits
+    if (right < 20 || right > 99999 || Math.min(sq, ex) < 0.05 * v || Math.abs(Math.abs(v - right) - 0.5) < 0.02) return null;
+    const wrong = [sq, ex, ...shuffle([0.6, 0.8, 1.25, 1.5]).map((t) => v * t)].map(Math.round).filter((w) => Math.abs(w - right) >= 0.05 * right);
+    return { a, b, ask: `Tính ${tex(`\\int_{${a}}^{${b}} \\left[e^{f(x)} + f(x)^2\\right]dx`)}, làm tròn tới số nguyên.`, right, wrong };
+  }
   const CUBIC_ASKS = [
     function integralOfSquare({ f }) {
       const a = ri(-3, 1), b = a + ri(1, 3), v = simpson((x) => f(x) ** 2, a, b), right = Math.round(v);
@@ -424,17 +446,11 @@
     },
     function perfectSquare({ f }) {
       const isSq = (v) => v >= 0 && Number.isInteger(v) && Number.isInteger(Math.sqrt(v));
-      const xs = []; for (let x = 5; x <= 60; x++) [x, -x].forEach((v) => { if (isSq(f(v)) && f(v) >= 16) xs.push(v); });
-      if (!xs.length) return null;
-      const x = pick(xs), s = Math.sqrt(f(x)), u = ri(-3, 4), N = x * x - u, fu = f(u);
-      if (!Number.isInteger(fu)) return null;
-      const near = []; for (let D = -12; D <= 12; D++) if (Math.abs(D) > 1) near.push(D);
-      const good = near.filter((D) => s % D === 0), bad = near.filter((D) => s % D !== 0);
-      if (!good.length || !bad.length) return null;
-      const D = pick(good), E = pick(bad), m1 = D - fu, m2 = E - fu;
-      if (isSq(f(-x) / (D * D)) || isSq(f(-x) / (E * E)) || new Set([x, -x, m1, m2]).size < 4) return null;
-      const opt = (p, q) => ({ html: tex(`(${p};\\ ${q})`), item: [String(p), String(q)] });
-      return { x, N, m1, m2, ask: `Cặp số nguyên ${tex('(x;\\ m)')} nào làm cho ${tex(`\\dfrac{f(x)}{\\left[f(x^2 - ${N}) + m\\right]^2}`)} là một số chính phương?`, right: opt(x, m1), wrong: [opt(x, m2), opt(-x, m1), opt(-x, m2)] };
+      return pairAsk(f, isSq, 'là một số chính phương');
+    },
+    function primeValue({ f }) {
+      const isPrime = (v) => { if (!Number.isInteger(v) || v < 2) return false; for (let i = 2; i * i <= v; i++) if (v % i === 0) return false; return true; };
+      return pairAsk(f, isPrime, 'là một số nguyên tố');
     },
     function mixedEquation({ F }) { // f(x)/x^2 + f(f(x)) = c, times 256 x^2; x = 0 is not allowed
       const c = ri(-3, 6), ff = compose(F, F, 4);
@@ -465,8 +481,8 @@
       return { a, b, ask: `Tìm giá trị lớn nhất của ${tex('f(f(x))')} trên đoạn ${tex(`[${a};\\ ${b}]`)}.`, right, wrong: shuffle([f(a), f(b), f(f(a)), f(f(b)), f(t0), f(t1), right + 2, right - 2, right + 4].filter(Number.isInteger)) };
     },
   ];
-  function genCubic(type) {
-    const make = type === undefined ? pick(CUBIC_ASKS) : CUBIC_ASKS[type];
+  function genCubic(type) { // 'exp', an index into CUBIC_ASKS (tests), or anything else for a random one
+    const make = type === 'exp' ? expIntegral : CUBIC_ASKS[type] || pick(CUBIC_ASKS);
     for (;;) {
       const cubic = makeCubic(), q = make(cubic);
       if (!q) continue;
@@ -488,7 +504,7 @@
   // ── running a question ──
   function runQuestion(rid) {
     const room = G.rooms[rid];
-    const q = room.cubic ? genCubic() : genFor(room.row);
+    const q = room.cubic ? genCubic(room.cubic) : genFor(room.row);
     const value = room.kind === 'jackpot' ? JACKPOT : room.value;
     stage.innerHTML = `<div class="card">
       <div class="qHead"><h2>${kindName(room)}</h2><span class="clock" id="clock">${Q_TIME}</span></div>
