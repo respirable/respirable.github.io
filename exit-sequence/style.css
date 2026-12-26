@@ -191,6 +191,19 @@ body.phase-exit .prize { visibility: hidden; }
 .x0 { margin-top: var(--space-5); font-size: 21px; }
 .tag { display: inline-block; min-width: 26px; margin-right: var(--space-2); color: var(--on-surface-variant); font: 600 17px/1 var(--font-sans); }
 
+/* the rare cubic: its graph sits above the question, then leaves an empty box behind */
+.graph { height: 250px; margin-bottom: var(--space-4); display: grid; place-items: center; color: var(--on-surface-variant); }
+.graph p { margin: 0; }
+.graph svg { width: 100%; height: 250px; }
+.graph text { fill: var(--on-surface-variant); font: 400 14px/1 var(--font-sans); }
+.graph .gPt { fill: var(--on-surface); font-weight: 700; font-size: 16px; paint-order: stroke; stroke: var(--surface-container-lowest); stroke-width: 9px; stroke-linejoin: round; }
+.graph path { fill: none; }
+.gGrid { stroke: var(--separator); stroke-width: 1px; }
+.gAxis { stroke: var(--on-surface-variant); stroke-width: 1.5px; }
+.gCurve { stroke: var(--primary); stroke-width: 3px; stroke-linejoin: round; }
+.graph circle { fill: var(--primary); }
+.graph + #ask .prompt { line-height: 34px; }
+
 /* options */
 .opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .opts:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -268,6 +281,7 @@ body.phase-exit .prize { visibility: hidden; }
   body.phase-start .stage, body.phase-exit .stage, body.phase-result .stage { order: -1; }
   body.phase-room .mazeWrap { display: none; }
   .view { min-height: 160px; }
+  .graph, .graph svg { height: 220px; }
   .rules div { grid-template-columns: 1fr; gap: 0; }
   .intList { grid-template-columns: 1fr; }
   .card { padding: var(--space-5) var(--space-4); }

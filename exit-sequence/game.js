@@ -11,6 +11,8 @@
   const Q_TIME = 35;            // seconds per question, viewing time included
   const SURPRISE_INPUT = 35;    // seconds to type the numbers back
   const FLASH_MS = 900;
+  const CUBIC_CHANCE = 0.0075;  // per question room in rows 6 and 7
+  const GRAPH_SEC = 10;         // the cubic's graph is gone after this; the question stays
   const EXIT_PER_ROOM = 10;     // seconds
   const WRONG_RECALL = 3;       // seconds lost per wrong recall
   const ROW_NAMES = ['Phép tính', 'Nhớ chữ số', 'Nhớ chữ số', 'Hàm số', 'Hàm số', 'Phép nhân', 'Tích phân'];
@@ -84,6 +86,7 @@
       const r = ri(1, 6), rid = id(r, ri(0, ROWS[r] - 1));
       if (rooms[rid].kind === 'q') { rooms[rid].kind = 'surprise'; placed++; }
     }
+    Object.values(rooms).forEach((m) => { if (m.row >= 5 && m.kind !== 'surprise') m.cubic = params.has('cubic') || R() < CUBIC_CHANCE; });
     G = {
       phase: 'maze', rooms, money: 0, path: [], el: {}, row: -1, cur: null,
       fwdOpen: true, sideLeft: null, stuck: false, offer: 0, offerTaken: false, exit: null,
@@ -166,7 +169,7 @@
 
   function roomIntro(rid) {
     const room = G.rooms[rid];
-    const label = room.kind === 'surprise' ? 'Surprise Room' : (room.kind === 'jackpot' ? 'Câu hỏi đặc biệt' : ROW_NAMES[room.row]);
+    const label = room.kind === 'surprise' ? 'Surprise Room' : (room.kind === 'jackpot' ? 'Câu hỏi đặc biệt' : kindName(room));
     const val = room.kind === 'surprise' ? 'Phòng này không có tiền.' : `Đúng thì được <b>${fmt(room.kind === 'jackpot' ? JACKPOT : room.value)}</b>.`;
     stage.innerHTML = `<div class="card">
       <h2>${label}</h2>
@@ -175,8 +178,10 @@
     $('#goBtn').focus();
     $('#goBtn').onclick = () => (room.kind === 'surprise' ? runSurprise(rid) : runQuestion(rid));
   }
+  const kindName = (room) => (room.cubic ? 'Đồ thị bậc ba' : ROW_NAMES[room.row]);
   function introText(room) {
     if (room.kind === 'surprise') return 'Mỗi ký hiệu được gán một số, chớp qua hai lượt. Số nào điền sai thì phải nhớ tới lúc ra.';
+    if (room.cubic) return `Đồ thị của một hàm số bậc ba và câu hỏi hiện ra cùng lúc. Đồ thị biến mất sau ${GRAPH_SEC} giây, câu hỏi ở lại.`;
     return [
       'Một phép tính, bốn đáp án.',
       'Một dãy chữ số hiện lên rồi biến mất. Được chọn 2 lần.',
@@ -353,15 +358,143 @@
     return genIntegrals();
   }
 
+  // ── the rare cubic: a graph with two labelled extrema, which pin the function down, and one nasty question ──
+  // Polynomials are BigInt arrays, lowest degree first, so root counts are exact (Sturm), never eyeballed.
+  const pTrim = (a) => { while (a.length && a[a.length - 1] === 0n) a.pop(); return a; };
+  const pAdd = (a, b) => pTrim(Array.from({ length: Math.max(a.length, b.length) }, (_, i) => (a[i] || 0n) + (b[i] || 0n)));
+  const pMul = (a, b) => { const o = Array(Math.max(0, a.length + b.length - 1)).fill(0n); a.forEach((x, i) => b.forEach((y, j) => { o[i + j] += x * y; })); return pTrim(o); };
+  const pDer = (a) => a.slice(1).map((c, i) => c * BigInt(i + 1));
+  const bAbs = (x) => (x < 0n ? -x : x);
+  function pRem(a, b) { // remainder up to a positive factor, content removed
+    let r = a.slice(); const lb = b[b.length - 1], m = bAbs(lb);
+    while (r.length >= b.length) {
+      const k = r.length - b.length, c = lb < 0n ? -r[r.length - 1] : r[r.length - 1];
+      r = r.map((x, i) => x * m - (i >= k ? c * b[i - k] : 0n)); pTrim(r);
+    }
+    const g = r.reduce((x, y) => { x = bAbs(x); y = bAbs(y); while (y) [x, y] = [y, x % y]; return x; }, 0n);
+    return g > 1n ? r.map((x) => x / g) : r;
+  }
+  function realRoots(p) { // { n: number of distinct real roots, simple: no repeated root }
+    const seq = [p, pDer(p)];
+    for (;;) { const r = pRem(seq[seq.length - 2], seq[seq.length - 1]); if (!r.length) break; seq.push(r.map((x) => -x)); }
+    const flips = (neg) => { let n = 0, last = 0; seq.forEach((q) => { let s = q[q.length - 1] > 0n ? 1 : -1; if (neg && q.length % 2 === 0) s = -s; if (last && s !== last) n++; last = s; }); return n; };
+    return { n: flips(true) - flips(false), simple: seq[seq.length - 1].length === 1 };
+  }
+  // F(inner) where f = F / 4 and inner = P / q; the result is multiplied by q^3
+  function compose(F, P, q) {
+    let out = [], pw = [1n];
+    F.forEach((c, i) => { out = pAdd(out, pMul([c * BigInt(q) ** BigInt(3 - i)], pw)); pw = pMul(pw, P); });
+    return out;
+  }
+
+  function makeCubic() { // k[(x-m)^3 - 3d^2(x-m)] + c: extrema at m-d and m+d, all four coordinates whole numbers
+    const [d, k4] = pick([[1, 2], [1, 4], [1, 6], [1, 8], [2, 1]]);
+    const k = (pick([-1, 1]) * k4) / 4, m = ri(-2, 2), c = ri(-3, 3);
+    const f = (x) => k * ((x - m) ** 3 - 3 * d * d * (x - m)) + c;
+    const F = [-k * m ** 3 + 3 * d * d * k * m + c, 3 * k * m * m - 3 * d * d * k, -3 * k * m, k].map((v) => BigInt(Math.round(4 * v)));
+    return { f, F, d, m, lo: Math.min(f(m - d), f(m + d)), hi: Math.max(f(m - d), f(m + d)) };
+  }
+
+  function graphSvg({ f, d, m, lo, hi }) {
+    const W = 360, H = 240;
+    const x0 = Math.min(m - 2.3 * d, -1), x1 = Math.max(m + 2.3 * d, 1);
+    const pad = Math.max(1.4, (hi - lo) * 0.35), y0 = Math.min(lo - pad, -1), y1 = Math.max(hi + pad, 1);
+    const X = (x) => ((x - x0) / (x1 - x0)) * W, Y = (y) => H - ((y - y0) / (y1 - y0)) * H;
+    const n1 = (v) => v.toFixed(1), num = (v) => String(v).replace('-', '−');
+    let grid = '';
+    for (let x = Math.ceil(x0); x <= x1; x++) grid += `M${n1(X(x))} 0V${H}`;
+    for (let y = Math.ceil(y0); y <= y1; y++) grid += `M0 ${n1(Y(y))}H${W}`;
+    const pts = Array.from({ length: 181 }, (_, i) => { const x = x0 + ((x1 - x0) * i) / 180; return n1(X(x)) + ' ' + n1(Y(f(x))); });
+    const ext = [m - d, m + d].map((x) => ({ x, y: f(x), top: f(x) === hi }));
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Đồ thị hàm số bậc ba, ${ext.map((e) => `${e.top ? 'cực đại' : 'cực tiểu'} (${num(e.x)}; ${num(e.y)})`).join(', ')}">
+      <path class="gGrid" d="${grid}"/><path class="gAxis" d="M0 ${n1(Y(0))}H${W}M${n1(X(0))} 0V${H}"/>
+      <text x="${W - 6}" y="${n1(Y(0) - 7)}" text-anchor="end">x</text><text x="${n1(X(0) + 7)}" y="13">y</text>
+      <path class="gCurve" d="M${pts.join('L')}"/>
+      ${ext.map((e) => `<circle cx="${n1(X(e.x))}" cy="${n1(Y(e.y))}" r="5"/><text class="gPt" x="${n1(X(e.x))}" y="${n1(Y(e.y) + (e.top ? -13 : 25))}" text-anchor="middle">(${num(e.x)}; ${num(e.y)})</text>`).join('')}</svg>`;
+  }
+
+  // Each returns null when the draw is unusable, else { type, ask, right, wrong, ...what a checker needs }
+  const signed = (v) => (v < 0 ? ' - ' + -v : ' + ' + v);
+  const CUBIC_ASKS = [
+    function integralOfSquare({ f }) {
+      const a = ri(-3, 1), b = a + ri(1, 3), v = simpson((x) => f(x) ** 2, a, b), right = Math.round(v);
+      if (right < 5 || right > 99999 || Math.abs(Math.abs(v - right) - 0.5) < 0.02) return null;
+      const wrong = shuffle([0.5, 0.7, 0.85, 1.2, 1.4, 1.8]).map((t) => Math.round(right * t));
+      return { a, b, ask: `Tính ${tex(`\\int_{${a}}^{${b}} f(x)^2\\,dx`)}, làm tròn tới số nguyên.`, right, wrong };
+    },
+    function perfectSquare({ f }) {
+      const isSq = (v) => v >= 0 && Number.isInteger(v) && Number.isInteger(Math.sqrt(v));
+      const xs = []; for (let x = 5; x <= 60; x++) [x, -x].forEach((v) => { if (isSq(f(v)) && f(v) >= 16) xs.push(v); });
+      if (!xs.length) return null;
+      const x = pick(xs), s = Math.sqrt(f(x)), u = ri(-3, 4), N = x * x - u, fu = f(u);
+      if (!Number.isInteger(fu)) return null;
+      const near = []; for (let D = -12; D <= 12; D++) if (Math.abs(D) > 1) near.push(D);
+      const good = near.filter((D) => s % D === 0), bad = near.filter((D) => s % D !== 0);
+      if (!good.length || !bad.length) return null;
+      const D = pick(good), E = pick(bad), m1 = D - fu, m2 = E - fu;
+      if (isSq(f(-x) / (D * D)) || isSq(f(-x) / (E * E)) || new Set([x, -x, m1, m2]).size < 4) return null;
+      const opt = (p, q) => ({ html: tex(`(${p};\\ ${q})`), item: [String(p), String(q)] });
+      return { x, N, m1, m2, ask: `Cặp số nguyên ${tex('(x;\\ m)')} nào làm cho ${tex(`\\dfrac{f(x)}{\\left[f(x^2 - ${N}) + m\\right]^2}`)} là một số chính phương?`, right: opt(x, m1), wrong: [opt(x, m2), opt(-x, m1), opt(-x, m2)] };
+    },
+    function mixedEquation({ F }) { // f(x)/x^2 + f(f(x)) = c, times 256 x^2; x = 0 is not allowed
+      const c = ri(-3, 6), ff = compose(F, F, 4);
+      const g = pAdd(pMul([64n], F), pMul([0n, 0n, 1n], pAdd(ff, [BigInt(-256 * c)])));
+      return { c, ask: `Phương trình ${tex(`\\dfrac{f(x)}{x^2} + f(f(x)) = ${c}`)} có bao nhiêu nghiệm thực?`, right: realRoots(g).n - (g[0] === 0n ? 1 : 0), count: 11 };
+    },
+    function doubleF({ F }) {
+      const c = ri(-4, 4);
+      return { c, ask: `Phương trình ${tex(`f(f(x)) = ${c}`)} có bao nhiêu nghiệm thực phân biệt?`, right: realRoots(pAdd(compose(F, F, 4), [BigInt(-256 * c)])).n, count: 9 };
+    },
+    function countM({ F, f, lo, hi }) {
+      const b = pick([-4, -2, 2, 4]), e = ri(-3, 3), base = compose(F, [BigInt(e), BigInt(b), 1n], 1), by = {};
+      const v = f(e - (b * b) / 4); // past these three values there are at most 2 roots, so the range below covers every m
+      for (let m = Math.floor(Math.min(lo, v)) - 1; m <= Math.max(hi, v) + 1; m++) { const { n } = realRoots(pAdd(base, [BigInt(-4 * m)])); if (n > 2) by[n] = (by[n] || 0) + 1; }
+      if (!Object.keys(by).length) return null;
+      const n = Number(pick(Object.keys(by)));
+      return { b, e, n, ask: `Có bao nhiêu số nguyên ${tex('m')} để phương trình ${tex(`f(x^2${signed(b).replace(/(\d+)$/, '$1x')}${e ? signed(e) : ''}) = m`)} có đúng ${n} nghiệm thực phân biệt?`, right: by[n], count: 99 };
+    },
+    function extremaOfDouble({ F }) {
+      const r = realRoots(pDer(compose(F, F, 4)));
+      return r.simple ? { ask: `Hàm số ${tex('g(x) = f(f(x))')} có bao nhiêu điểm cực trị?`, right: r.n, wrong: shuffle([0, 2, 4, 6, 8]) } : null; // always even: an odd option would give itself away
+    },
+    function maxOfDouble({ f, d, m }) {
+      const a = ri(-3, 1), b = a + ri(1, 3), crit = [m - d, m + d];
+      const ts = [a, b, ...crit.filter((x) => x > a && x < b)].map(f), t0 = Math.min(...ts), t1 = Math.max(...ts);
+      const right = Math.max(...[t0, t1, ...crit.filter((t) => t > t0 && t < t1)].map(f));
+      if (!Number.isInteger(right) || Math.abs(right) > 99999) return null;
+      return { a, b, ask: `Tìm giá trị lớn nhất của ${tex('f(f(x))')} trên đoạn ${tex(`[${a};\\ ${b}]`)}.`, right, wrong: shuffle([f(a), f(b), f(f(a)), f(f(b)), f(t0), f(t1), right + 2, right - 2, right + 4].filter(Number.isInteger)) };
+    },
+  ];
+  function genCubic(type) {
+    const make = type === undefined ? pick(CUBIC_ASKS) : CUBIC_ASKS[type];
+    for (;;) {
+      const cubic = makeCubic(), q = make(cubic);
+      if (!q) continue;
+      const plain = (v) => ({ html: tex(grp(v).replace(/\u202f/g, '\\,')), item: String(v) });
+      const wrong = q.wrong || shuffle([-4, -3, -2, -1, 1, 2, 3, 4].map((t) => q.right + t).filter((v) => v >= 0 && v <= q.count));
+      const seen = new Set([q.right]), three = [];
+      for (const v of wrong) if (three.length < 3 && !seen.has(v)) { seen.add(v); three.push(v); }
+      if (three.length < 3) continue;
+      const all = [q.right, ...three].map((v, i) => ({ ...(typeof v === 'object' ? v : plain(v)), correct: i === 0 }));
+      return {
+        view: null, viewSec: 0, graph: graphSvg(cubic),
+        prompt: `<p class="prompt">${q.ask}</p>`,
+        options: shuffle(all), attempts: 1, wrongItems: [...new Set(all.flatMap((o) => o.item))],
+        meta: { ...q, type: make.name, F: cubic.F.map(Number) },
+      };
+    }
+  }
+
   // ── running a question ──
   function runQuestion(rid) {
     const room = G.rooms[rid];
-    const q = genFor(room.row);
+    const q = room.cubic ? genCubic() : genFor(room.row);
     const value = room.kind === 'jackpot' ? JACKPOT : room.value;
     stage.innerHTML = `<div class="card">
-      <div class="qHead"><h2>${ROW_NAMES[room.row]}</h2><span class="clock" id="clock">${Q_TIME}</span></div>
+      <div class="qHead"><h2>${kindName(room)}</h2><span class="clock" id="clock">${Q_TIME}</span></div>
       <div class="timer" id="timer"><i></i></div>
       <div class="view" id="view"></div>
+      ${q.graph ? `<div class="graph" id="graph">${q.graph}</div>` : ''}
       <div id="ask" hidden></div>
       <p class="feedback" id="fb" role="status"></p></div>`;
     const view = $('#view'), ask = $('#ask'), bar = $('#timer i'), clock = $('#clock');
@@ -384,6 +517,8 @@
       ask.querySelectorAll('.opt').forEach((b) => (b.onclick = () => choose(Number(b.dataset.i), b)));
     };
     if (q.viewSec) later(showAsk, q.viewSec * 1000); else showAsk();
+    // the box keeps its size, so the options do not jump under the pointer
+    if (q.graph) { const g = $('#graph'); later(() => { g.innerHTML = '<p>Đồ thị đã biến mất.</p>'; }, GRAPH_SEC * 1000); }
 
     function choose(i, btn) {
       if (over) return;
@@ -399,7 +534,7 @@
       if (ok) {
         sfx.good(); G.money += value;
         fb.className = 'feedback good'; fb.textContent = 'Đúng, thêm ' + fmt(value) + ' vào vali.';
-        G.el[rid] = [q.options[i].item];
+        G.el[rid] = [].concat(q.options[i].item);
       } else {
         sfx.bad();
         fb.className = 'feedback bad'; fb.textContent = i === null ? 'Hết giờ.' : 'Sai.';
@@ -664,7 +799,7 @@
   $('#exitBtn').onclick = () => { if (G && G.phase === 'maze') startExit(); };
 
   // test hook
-  window.XS = { get state() { return G; }, gen: genFor, genSurprise: () => runSurprise, start, abort };
+  window.XS = { get state() { return G; }, gen: genFor, genCubic, start, abort };
 
   showStart();
 })();
