@@ -20,7 +20,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Outfit:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
   <!-- Theme: the site-wide "theme" key, set before first paint (theme.js handles the toggle) -->
   <script>
     (function () {
@@ -36,9 +36,8 @@
   <script src="/theme.js" defer></script>
 
   <style>
-    /* ── HOME · respirable - same look as the Olympia Controller and Sketch to Function pages ── */
-    :root { --label: Outfit, Nunito, "Segoe UI", system-ui, sans-serif; }   /* section labels, FAQ numbers */
-
+    /* ── HOME · respirable ──
+       Tokens come from theme.css. The jagged line (.teeth) is the mouth of the avatar: it closes the header and opens the footer. */
     * { box-sizing: border-box; }
 
     html, body { margin: 0; }
@@ -46,321 +45,144 @@
     body {
       background: var(--bg);
       color: var(--text);
-      font: 15px/1.6 var(--ui);
+      font: 16px/1.6 var(--ui);
       min-height: 100dvh;
-      -webkit-font-smoothing: antialiased;
     }
 
     a { color: inherit; }
-    p { margin: 0; }
-
-    svg.i {
-      width: 16px;
-      height: 16px;
-      fill: none;
-      stroke: currentColor;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-      flex: none;
-    }
+    p, h1, h2, h3 { margin: 0; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 
     /* top bar */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      height: 52px;
-      background: color-mix(in srgb, var(--bg) 88%, transparent);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-    }
+    .topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); }
 
     .topbar-in {
       max-width: 1040px;
-      height: 100%;
+      height: 56px;
       margin: 0 auto;
       padding: 0 24px;
       display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
     }
 
     .wordmark {
-      font-weight: 800;
-      font-size: 15px;
-      letter-spacing: -0.01em;
-      text-decoration: none;
-      margin-right: auto;
       display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
+      min-height: 44px;
+      font-weight: 800;
+      text-decoration: none;
     }
 
-    .wordmark img {
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #fff;
-    }
-
-    .btn:focus-visible, .tile:focus-visible, .card:focus-visible, .faq-question:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    .topbar .theme-toggle { margin-left: 6px; }
+    .wordmark img { border-radius: 4px; background: #fff; }
 
     /* page */
     .wrap {
       max-width: 1040px;
       margin: 0 auto;
-      padding: 40px 24px 96px;
+      padding: 32px 24px 48px;
       display: flex;
       flex-direction: column;
-      gap: 44px;
+      gap: 64px;
     }
 
-    .eyebrow {
-      font: 600 12px/1 var(--label);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted);
+    h2 { margin-bottom: 16px; font-size: 26px; line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; }
+
+    .teeth {
+      height: 18px;
+      background: var(--text);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='18'%3E%3Cpath d='M-16 3 0 15 16 3 32 15 48 3' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 32px 18px repeat-x;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='18'%3E%3Cpath d='M-16 3 0 15 16 3 32 15 48 3' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 32px 18px repeat-x;
     }
 
     /* header: text left, picture right */
-    .hero {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 208px;
-      gap: 40px;
-      align-items: start;
-    }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) 160px; column-gap: 40px; align-items: start; }
+    .hero h1 { margin-bottom: 16px; font-size: clamp(40px, 7vw, 64px); line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+    .hero img { display: block; width: 160px; height: auto; border-radius: 6px; background: #fff; }
+    [data-theme="dark"] .hero img { padding: 8px; }   /* the drawing is black on white */
+    .hero .teeth { grid-column: 1 / -1; margin-top: 40px; }
 
-    .hero h1 {
-      margin: 0 0 18px;
-      font-size: clamp(28px, 4vw, 40px);
-      line-height: 1.1;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
+    .bio { display: grid; gap: 10px; max-width: 60ch; font-size: 17px; }
 
-    .bio { display: flex; flex-direction: column; gap: 10px; max-width: 62ch; color: var(--muted); }
-    .bio b { color: var(--text); font-weight: 700; }
+    .hero-links { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 12px; }
+    .hero-links a { padding: 9px 0; font-weight: 700; color: var(--accent); text-underline-offset: 4px; }
+    .hero-links a:hover { text-decoration-thickness: 2px; }
 
-    .hero-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
-
-    .portrait {
-      margin: 0;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-      padding: 14px;
-    }
-
-    .portrait img {
-      display: block;
-      width: 100%;
-      height: auto;
-      aspect-ratio: 1;
-      object-fit: contain;
-      border-radius: 6px;
-      background: #fff;
-    }
-
-
-    /* buttons (as in the tools) */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      height: 36px;
-      padding: 0 14px;
-      border-radius: 8px;
-      border: 1px solid var(--line-2);
-      background: var(--surface);
-      color: var(--text);
-      font-weight: 700;
-      font-size: 13px;
-      text-decoration: none;
-      white-space: nowrap;
-      transition: background 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.1s;
-    }
-
-    .btn:hover { background: var(--surface2); }
-    .btn:active { transform: translateY(1px); }
-    .btn svg.i { width: 14px; height: 14px; color: var(--accent); }
-
-    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn.primary svg.i { color: #fff; }
-    .btn.primary:hover { filter: brightness(1.08); }
-    .btn.lg { height: 48px; padding: 0 26px; font-size: 16px; gap: 10px; border-radius: 10px; }
-    .btn.lg svg.i { width: 18px; height: 18px; }
-
-    /* sections */
-    .sec { display: flex; flex-direction: column; gap: 14px; padding-top: 28px; border-top: 1px solid var(--border); }
-    .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    .lead { color: var(--muted); max-width: 72ch; }
-
-    /* links: Olympia lobby tiles */
-    .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-
-    .tile {
-      --brand: var(--accent);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-height: 52px;
-      padding: 10px 14px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 14px;
-      transition: background 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.1s;
-    }
-
-    .tile svg { width: 20px; height: 20px; flex: none; color: var(--muted); transition: color 0.15s var(--ease); }
-    .tile:hover { background: var(--surface2); border-color: var(--line-2); }
-    .tile:hover svg { color: var(--brand); }
-    .tile:active { transform: scale(0.98); }
-
-    .t-github { --brand: var(--text); }
+    /* links */
+    .links { display: flex; flex-wrap: wrap; gap: 4px 32px; }
+    .links a { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 700; text-decoration: none; }
+    .links svg { width: 22px; height: 22px; flex: none; }
+    .links a:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .links a:hover svg { color: var(--brand, var(--accent)); }
+    .t-github, .t-twitter { --brand: var(--text); }
     .t-reddit { --brand: #ff4500; }
-    .t-email { --brand: var(--accent); }
-    .t-twitter { --brand: var(--text); }
     .t-youtube { --brand: #ff0033; }
     .t-kofi { --brand: #ff5e5b; }
 
+    /* tools: the picture, then what it does */
+    .lead { max-width: 68ch; }
+    .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 40px; margin-top: 32px; }
+
+    .tool { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 18px; align-items: start; text-decoration: none; }
+    .shot { display: block; height: 108px; border: 1px solid var(--border); border-radius: 6px; background: #fff; overflow: hidden; }
+    .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .tool h3 { margin-bottom: 4px; font-size: 18px; line-height: 1.3; font-weight: 800; }
+    .tool p { font-size: 15px; line-height: 1.5; color: var(--muted); }
+    .tool:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
     /* anthology */
-    .panel {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      gap: 24px;
-      align-items: center;
-      padding: 20px 22px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-    }
-
-    .panel p { color: var(--muted); max-width: 70ch; }
-
-    /* tools: image cards, smaller, in a grid */
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-
-    .card {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      gap: 4px;
-      min-height: 136px;
-      padding: 16px 18px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background-color: var(--surface2);
-      background-size: cover;
-      background-position: center;
+    .read {
+      display: inline-block;
+      margin-top: 20px;
+      padding: 11px 32px;
+      border-radius: 8px;
+      background: #2a6fbd;
       color: #fff;
+      font-weight: 800;
       text-decoration: none;
-      overflow: hidden;
-      isolation: isolate;
-      transition: transform 0.2s var(--ease), border-color 0.2s var(--ease);
     }
 
-    .card::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background: linear-gradient(to top, rgba(8, 11, 16, 0.92) 0%, rgba(8, 11, 16, 0.72) 48%, rgba(8, 11, 16, 0.28) 100%);
-      transition: opacity 0.2s var(--ease);
-    }
-
-    .card:hover { transform: translateY(-2px); border-color: var(--line-2); }
-    .card:hover::before { opacity: 0.88; }
-    .card:active { transform: scale(0.98); }
-
-    .card-t { font-weight: 800; font-size: 16px; line-height: 1.3; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
-
-    .card-d {
-      font-size: 13px;
-      line-height: 1.45;
-      color: rgba(255, 255, 255, 0.86);
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
+    .read:hover { background: #215a9b; }
 
     /* FAQ */
-    .faq { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
-    .faq-item + .faq-item { border-top: 1px solid var(--border); }
+    .faq { max-width: 760px; }
+    .faq details { border-top: 1px solid var(--line-2); }
+    .faq details:last-child { border-bottom: 1px solid var(--line-2); }
 
-    .faq-question {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 28px minmax(0, 1fr) 16px;
-      gap: 12px;
+    .faq summary {
+      display: flex;
       align-items: center;
-      padding: 14px 18px;
-      border: 0;
-      background: var(--surface);
-      color: var(--text);
-      font: 700 14px/1.45 var(--ui);
-      text-align: left;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      font-weight: 700;
       cursor: pointer;
-      transition: background 0.15s var(--ease);
+      list-style: none;
     }
 
-    .faq-question:hover { background: var(--surface2) !important; }
-    .faq-num { font: 500 13px/1 var(--label); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .faq summary::-webkit-details-marker { display: none; }
+    .faq summary::after { content: "+"; flex: none; width: 20px; text-align: center; font-size: 22px; line-height: 1; }
+    .faq details[open] summary::after { content: "−"; }
+    .faq summary:hover { color: var(--accent); }
+    .faq details p { max-width: 66ch; padding: 0 36px 18px 0; }
 
-    .faq-chevron { color: var(--muted); transition: transform 0.25s var(--ease); }
-    .faq-chevron.rotated { transform: rotate(180deg); }
+    .foot { color: var(--muted); font-size: 14px; }
+    .foot .teeth { margin-bottom: 20px; }
 
-    .faq-answer {
-      display: grid;
-      grid-template-rows: 0fr;
-      opacity: 0;
-      transition: grid-template-rows 0.3s var(--ease), opacity 0.2s var(--ease);
+    @media (max-width: 860px) {
+      .tools { grid-template-columns: 1fr; gap: 28px; }
     }
 
-    .faq-answer.open { grid-template-rows: 1fr; opacity: 1; }
-    .faq-answer > div { overflow: hidden; }
-
-    .faq-answer-inner {
-      padding: 0 18px 16px 58px;
-      color: var(--muted) !important;
-      font-size: 14px;
-    }
-
-    .foot { color: var(--muted); font-size: 13px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-
-    /* load-in: a short cascade (transform / opacity only) */
-    .rise { animation: rise 0.6s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
-    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-
-    @media (prefers-reduced-motion: reduce) {
-      .rise { animation: none; }
-      .card, .tile, .btn, .faq-answer, .faq-chevron { transition: none; }
-    }
-
-    @media (max-width: 767px) {
+    @media (max-width: 600px) {
       .topbar-in { padding: 0 16px; }
-      .wrap { padding: 24px 16px 72px; gap: 36px; }
-      .hero { grid-template-columns: 1fr; gap: 20px; }
-      .portrait { order: -1; width: 112px; padding: 8px; }
-      .panel { grid-template-columns: 1fr; gap: 16px; }
-      .panel .btn { justify-self: start; }
-      .cards { grid-template-columns: 1fr; }
-      .card { min-height: 124px; }
-      .faq-question { grid-template-columns: 22px minmax(0, 1fr) 16px; gap: 10px; padding: 13px 14px; }
-      .faq-answer-inner { padding: 0 14px 14px 46px; }
+      .wrap { padding: 16px 16px 40px; gap: 56px; }
+      .hero { grid-template-columns: 1fr; }
+      .hero > img { order: -1; width: 112px; margin-bottom: 20px; }
+      .hero .teeth { margin-top: 28px; }
+      .links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; white-space: nowrap; }
+      .tool { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
+      .shot { height: 96px; }
     }
   </style>
 </head>
@@ -381,170 +203,166 @@
     <!-- HEADER -->
     <section class="hero">
       <div>
-        <h1 class="site-title rise" style="--i:1">respirable</h1>
-        <div class="bio rise" style="--i:2">
+        <h1>respirable</h1>
+        <div class="bio">
           <p>hi, i'm <b>respirable</b>. i do a lot of things, but i'm best at coding WWTBAM HTML5 stuff.</p>
           <p>i would say i'm the "jack of no trades, master of none" guy. i'm just good at doing things nobody ask for,
             and bad at essential skills.</p>
           <p>if you want to talk to me (for some reason), check the links below.</p>
         </div>
-        <div class="hero-links rise" style="--i:3">
-          <a class="btn" href="/now/">what am i doing right now?
-            <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" /></svg></a>
-          <a class="btn" href="/ai/">how do i use ai?
-            <svg class="i" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7" /></svg></a>
+        <div class="hero-links">
+          <a href="/now/">what am i doing right now?</a>
+          <a href="/ai/">how do i use ai?</a>
         </div>
       </div>
-      <figure class="portrait rise" style="--i:2">
-        <img src="respirable.png" alt="respirable's avatar" width="180" height="180">
-      </figure>
+      <img src="respirable.png" alt="respirable's avatar" width="126" height="120">
+      <div class="teeth" aria-hidden="true"></div>
     </section>
 
     <!-- LINKS -->
-    <section class="sec rise" style="--i:4" aria-labelledby="links-h">
-      <div class="sec-h"><span class="eyebrow" id="links-h">Find me</span></div>
-      <div class="tiles">
-        <a class="tile t-github" href="https://github.com/respirable" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /> </svg>github</a>
-        <a class="tile t-reddit" href="https://reddit.com/u/totally-a-randomname" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z" /> </svg>reddit</a>
-        <a class="tile t-email" href="mailto:cab345127@gmail.com"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect x="2" y="4" width="20" height="16" rx="2" /> <polyline points="2,4 12,13 22,4" /> </svg>contact e-mail</a>
-        <a class="tile t-twitter" href="https://twitter.com/terribledom" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"> <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.736-8.84L1.254 2.25H8.08l4.259 5.63zm-1.161 17.52h1.833L7.084 4.126H5.117z" /> </svg>twitter</a>
-        <a class="tile t-youtube" href="https://youtube.com/@respirable" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"> <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" /> </svg>youtube</a>
-        <a class="tile t-kofi" href="https://ko-fi.com/respirable" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"> <path d="M31.844 11.932c-1.032-5.448-6.48-6.125-6.48-6.125h-24.4c-0.808 0-0.907 1.063-0.907 1.063s-0.109 9.767-0.027 15.767c0.22 3.228 3.448 3.561 3.448 3.561s11.021-0.031 15.953-0.067c3.251-0.568 3.579-3.423 3.541-4.98 5.808 0.323 9.896-3.776 8.871-9.219zM17.093 16.615c-1.661 1.932-5.348 5.297-5.348 5.297s-0.161 0.161-0.417 0.031c-0.099-0.073-0.14-0.12-0.14-0.12-0.595-0.588-4.491-4.063-5.381-5.271-0.943-1.287-1.385-3.599-0.119-4.948 1.265-1.344 4.005-1.448 5.817 0.541 0 0 2.083-2.375 4.625-1.281 2.536 1.095 2.443 4.016 0.963 5.751zM25.323 17.251c-1.24 0.156-2.244 0.036-2.244 0.036v-7.573h2.359c0 0 2.631 0.735 2.631 3.516 0 2.552-1.313 3.557-2.745 4.021z" /> </svg>ko-fi</a>
+    <section aria-labelledby="links-h">
+      <h2 id="links-h">Find me</h2>
+      <div class="links">
+        <a class="t-github" href="https://github.com/respirable" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /> </svg>github</a>
+        <a class="t-reddit" href="https://reddit.com/u/totally-a-randomname" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"> <path d="M12 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 4.028 12c0-.968.786-1.754 1.754-1.754.463 0 .898.196 1.207.49 1.207-.883 2.878-1.43 4.744-1.487l.885-4.182a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.906.617a1.214 1.214 0 0 1 1.108-.701zM9.25 12C8.561 12 8 12.562 8 13.25c0 .687.561 1.248 1.25 1.248.687 0 1.248-.561 1.248-1.249 0-.688-.561-1.249-1.249-1.249zm5.5 0c-.687 0-1.248.561-1.248 1.25 0 .687.561 1.248 1.249 1.248.688 0 1.249-.561 1.249-1.249 0-.687-.562-1.249-1.25-1.249zm-5.466 3.99a.327.327 0 0 0-.231.094.33.33 0 0 0 0 .463c.842.842 2.484.913 2.961.913.477 0 2.105-.056 2.961-.913a.361.361 0 0 0 .029-.463.33.33 0 0 0-.464 0c-.547.533-1.684.73-2.512.73-.828 0-1.979-.196-2.512-.73a.326.326 0 0 0-.232-.095z" /> </svg>reddit</a>
+        <a class="t-email" href="mailto:cab345127@gmail.com"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"> <rect x="2" y="4" width="20" height="16" rx="2" /> <polyline points="2,4 12,13 22,4" /> </svg>contact e-mail</a>
+        <a class="t-twitter" href="https://twitter.com/terribledom" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"> <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.736-8.84L1.254 2.25H8.08l4.259 5.63zm-1.161 17.52h1.833L7.084 4.126H5.117z" /> </svg>twitter</a>
+        <a class="t-youtube" href="https://youtube.com/@respirable" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"> <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" /> </svg>youtube</a>
+        <a class="t-kofi" href="https://ko-fi.com/respirable" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"> <path d="M31.844 11.932c-1.032-5.448-6.48-6.125-6.48-6.125h-24.4c-0.808 0-0.907 1.063-0.907 1.063s-0.109 9.767-0.027 15.767c0.22 3.228 3.448 3.561 3.448 3.561s11.021-0.031 15.953-0.067c3.251-0.568 3.579-3.423 3.541-4.98 5.808 0.323 9.896-3.776 8.871-9.219zM17.093 16.615c-1.661 1.932-5.348 5.297-5.348 5.297s-0.161 0.161-0.417 0.031c-0.099-0.073-0.14-0.12-0.14-0.12-0.595-0.588-4.491-4.063-5.381-5.271-0.943-1.287-1.385-3.599-0.119-4.948 1.265-1.344 4.005-1.448 5.817 0.541 0 0 2.083-2.375 4.625-1.281 2.536 1.095 2.443 4.016 0.963 5.751zM25.323 17.251c-1.24 0.156-2.244 0.036-2.244 0.036v-7.573h2.359c0 0 2.631 0.735 2.631 3.516 0 2.552-1.313 3.557-2.745 4.021z" /> </svg>ko-fi</a>
       </div>
     </section>
 
     <!-- UTILITIES -->
-    <section class="sec" id="tools" aria-labelledby="tools-h">
-      <div class="sec-h"><span class="eyebrow" id="tools-h">Vibecoded utilities</span></div>
+    <section id="tools" aria-labelledby="tools-h">
+      <h2 id="tools-h">Vibecoded utilities</h2>
       <p class="lead">These are some tools that exists so that I can solve my own problems, but who knows it can solve
         your's too. So, try it out... unless you hate AI like how people "protested" when That Chief Guy (or whatever)
         used an AI image in a community post.</p>
-      <div class="cards">
-        <a href="/genesys/" class="card" style="background-image: url('yugioh-bg.png');">
-          <span class="card-t">Genesys Point List Creator</span>
-          <span class="card-d">Easily create a point list for the Yu-Gi-Oh! Genesys Format! Great if you want all stun
-            cards at 0 points and all meta cards at 100 points!</span>
+      <div class="tools">
+        <a href="/genesys/" class="tool">
+          <span class="shot"><img src="yugioh-bg.png" alt="" loading="lazy"></span>
+          <div>
+            <h3>Genesys Point List Creator</h3>
+            <p>Easily create a point list for the Yu-Gi-Oh! Genesys Format! Great if you want all stun
+              cards at 0 points and all meta cards at 100 points!</p>
+          </div>
         </a>
-        <a href="/controller/" class="card" style="background-image: url('wwtbam-bg.png');">
-          <span class="card-t">WWTBAM HTML5 Controller Online</span>
-          <span class="card-d">Run a WWTBAM HTML5 controller on the web! Great for experimenting new features without
-            ruining your real controller... I guess?</span>
+        <a href="/controller/" class="tool">
+          <span class="shot"><img src="wwtbam-bg.png" alt="" loading="lazy"></span>
+          <div>
+            <h3>WWTBAM HTML5 Controller Online</h3>
+            <p>Run a WWTBAM HTML5 controller on the web! Great for experimenting new features without
+              ruining your real controller... I guess?</p>
+          </div>
         </a>
-        <a href="/beatguess/" class="card" style="background-image: url('beatguess-bg.png');">
-          <span class="card-t">What Song Is That Beat?</span>
-          <span class="card-d">Guess the song from visual rhythm alone. Very interesting, weird, and will definitely be
-            criticized.</span>
+        <a href="/beatguess/" class="tool">
+          <span class="shot"><img src="beatguess-bg.png" alt="" loading="lazy"></span>
+          <div>
+            <h3>What Song Is That Beat?</h3>
+            <p>Guess the song from visual rhythm alone. Very interesting, weird, and will definitely be
+              criticized.</p>
+          </div>
         </a>
-        <a href="/latex/" class="card" style="background-image: url('latex.png');">
-          <span class="card-t">LaTeX Converter</span>
-          <span class="card-d">Type equations visually or paste raw LaTeX, get the other one plus an image you can
-            actually use! Computer Modern just looks that cool.</span>
+        <a href="/latex/" class="tool">
+          <span class="shot"><img src="latex.png" alt="" loading="lazy" style="object-fit: none; object-position: 50% 39%;"></span>
+          <div>
+            <h3>LaTeX Converter</h3>
+            <p>Type equations visually or paste raw LaTeX, get the other one plus an image you can
+              actually use! Computer Modern just looks that cool.</p>
+          </div>
         </a>
-        <a href="/sketchfx/" class="card" style="background-image: url('sketchfx.png');">
-          <span class="card-t">Sketch to Function</span>
-          <span class="card-d">Draw any shape on the Oxy plane and get back an f(x) whose graph looks like it. Copy it as
-            LaTeX, Desmos, GeoGebra or Python.</span>
+        <a href="/sketchfx/" class="tool">
+          <span class="shot"><img src="sketchfx.png" alt="" loading="lazy"></span>
+          <div>
+            <h3>Sketch to Function</h3>
+            <p>Draw any shape on the Oxy plane and get back an f(x) whose graph looks like it. Copy it as
+              LaTeX, Desmos, GeoGebra or Python.</p>
+          </div>
         </a>
-        <a href="/olympia/" class="card" style="background-image: url('olympia/O24/background.png');">
-          <span class="card-t">Olympia Controller Online</span>
-          <span class="card-d">Q2T and TOO, but slightly more accessible.</span>
+        <a href="/olympia/" class="tool">
+          <span class="shot"><img src="olympia/O24/background.png" alt="" loading="lazy"></span>
+          <div>
+            <h3>Olympia Controller Online</h3>
+            <p>Q2T and TOO, but slightly more accessible.</p>
+          </div>
         </a>
-        <a href="/olympia-luck/" class="card" style="background-image: url('olympia-luck/menu.jpg');">
-          <span class="card-t">Bạn có tạch đỉnh Olympia?</span>
-          <span class="card-d">A full Olympia 26 match against three robots, except every answer is a dice roll. No
-            knowledge needed, only luck.</span>
+        <a href="/olympia-luck/" class="tool">
+          <span class="shot"><img src="olympia-luck/menu.jpg" alt="" loading="lazy"></span>
+          <div>
+            <h3>Bạn có tạch đỉnh Olympia?</h3>
+            <p>A full Olympia 26 match against three robots, except every answer is a dice roll. No
+              knowledge needed, only luck.</p>
+          </div>
         </a>
-        <a href="/keep-hello/" class="card" style="background: #fff url('keep-hello-card.png') center / auto 100% no-repeat;">
-          <span class="card-t">Keep Hello-ing!</span>
-          <span class="card-d">Please say hi. Then take your time. A reply to nohello.net, with exhibits and a
-            verdict.</span>
+        <a href="/keep-hello/" class="tool">
+          <span class="shot"><img src="keep-hello-card.png" alt="" loading="lazy" style="object-fit: contain;"></span>
+          <div>
+            <h3>Keep Hello-ing!</h3>
+            <p>Please say hi. Then take your time. A reply to nohello.net, with exhibits and a
+              verdict.</p>
+          </div>
         </a>
-        <a href="/exit-sequence/" class="card" style="background: #00676f url('exit-sequence/card.png') center / cover no-repeat;">
-          <span class="card-t">The Exit Sequence</span>
-          <span class="card-d">31 rooms, one maths question each. Every number you see is a number you must recall
-            to walk back out, and the list is never shown again.</span>
+        <a href="/exit-sequence/" class="tool">
+          <span class="shot" style="background: #00676f url('exit-sequence/card.png') center / cover;"></span>
+          <div>
+            <h3>The Exit Sequence</h3>
+            <p>31 rooms, one maths question each. Every number you see is a number you must recall
+              to walk back out, and the list is never shown again.</p>
+          </div>
         </a>
       </div>
     </section>
 
     <!-- ANTHOLOGY -->
-    <section class="sec" id="anthology" aria-labelledby="anth-h">
-      <div class="sec-h"><span class="eyebrow" id="anth-h">My "literary" works</span></div>
-      <div class="panel">
-        <p>i'm currently writing an anthology of short stories about myself, in the form of Geometry Dash characters.
-          when it's done, the button below shouldn't be gray. it tells me a lot about my life, but a lot of details are
-          fictional, and i couldn't be bothered to tell you which detail is real and which isn't.</p>
-        <a href="/anthology/" class="btn primary lg">
-          <svg class="i" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></svg>
-          Read
-        </a>
-      </div>
+    <section id="anthology" aria-labelledby="anth-h">
+      <h2 id="anth-h">My "literary" works</h2>
+      <p class="lead">i'm currently writing an anthology of short stories about myself, in the form of Geometry Dash characters.
+        when it's done, the button below shouldn't be gray. it tells me a lot about my life, but a lot of details are
+        fictional, and i couldn't be bothered to tell you which detail is real and which isn't.</p>
+      <a href="/anthology/" class="read">Read</a>
     </section>
 
     <!-- FAQ -->
-    <section class="sec" id="faq" aria-labelledby="faq-h">
-      <div class="sec-h"><span class="eyebrow" id="faq-h">Cursed FAQ section</span></div>
+    <section id="faq" aria-labelledby="faq-h">
+      <h2 id="faq-h">Cursed FAQ section</h2>
       <div class="faq">
-        <div class="faq-item">
-          <button class="faq-question" type="button" onclick="toggleFaq(this)" aria-expanded="false">
-            <span class="faq-num">01</span><span>Do you watch anime?</span><svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-          <div class="faq-answer"><div><div class="faq-answer-inner">Most of the time, no. I couldn't be bothered to pay 2+ dollars a month for Crunchyroll. Even if I found episodes of Frieren somewhere on YouTube, my brain told me to do other things.</div></div></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-question" type="button" onclick="toggleFaq(this)" aria-expanded="false">
-            <span class="faq-num">02</span><span>What games do you play?</span><svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-          <div class="faq-answer"><div><div class="faq-answer-inner">Yu-Gi-Oh Master Duel & Geometry Dash. I don't play any other games because I was born with potato devices.</div></div></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-question" type="button" onclick="toggleFaq(this)" aria-expanded="false">
-            <span class="faq-num">03</span><span>Can you do [whatever feature] in WWTBAM HTML5?</span><svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-          <div class="faq-answer"><div><div class="faq-answer-inner">My programming skills are subpar. Could you try asking someone else?</div></div></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-question" type="button" onclick="toggleFaq(this)" aria-expanded="false">
-            <span class="faq-num">04</span><span>I need some personal information about you.</span><svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-          <div class="faq-answer"><div><div class="faq-answer-inner">I was born on August 24th, I'm Vietnamese, and I'm 5'5 (166 cm). I was born with autism (maybe?), and I don't believe that astrological signs determine my personality. That's all you're getting from me.</div></div></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-question" type="button" onclick="toggleFaq(this)" aria-expanded="false">
-            <span class="faq-num">05</span><span>Favorite quote?</span><svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-          <div class="faq-answer"><div><div class="faq-answer-inner">"Creator of nothing, owner of nowhere" - I made it myself. You never said it has to be from someone popular.</div></div></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-question" type="button" onclick="toggleFaq(this)" aria-expanded="false">
-            <span class="faq-num">06</span><span>I have other questions about you, (and would like you to [insert some kind of activity here]).</span><svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-          <div class="faq-answer"><div><div class="faq-answer-inner">1. Look at the social links at the top of the page <br> 2. Similar to programming, you should try contacting someone else. Like I said before, I'm a jack-of-no-trades, master of none.</div></div></div>
-        </div>
-        <div class="faq-item">
-          <button class="faq-question" type="button" onclick="toggleFaq(this)" aria-expanded="false">
-            <span class="faq-num">07</span><span>This websites' design is really terrible!</span><svg class="faq-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
-          </button>
-          <div class="faq-answer"><div><div class="faq-answer-inner">1. This website is a WIP <br> 2. Either deal with it, or look for other websites to visit. Make sure to come back to this website later to see if anything changes.</div></div></div>
-        </div>
+        <details>
+          <summary>Do you watch anime?</summary>
+          <p>Most of the time, no. I couldn't be bothered to pay 2+ dollars a month for Crunchyroll. Even if I found episodes of Frieren somewhere on YouTube, my brain told me to do other things.</p>
+        </details>
+        <details>
+          <summary>What games do you play?</summary>
+          <p>Yu-Gi-Oh Master Duel & Geometry Dash. I don't play any other games because I was born with potato devices.</p>
+        </details>
+        <details>
+          <summary>Can you do [whatever feature] in WWTBAM HTML5?</summary>
+          <p>My programming skills are subpar. Could you try asking someone else?</p>
+        </details>
+        <details>
+          <summary>I need some personal information about you.</summary>
+          <p>I was born on August 24th, I'm Vietnamese, and I'm 5'5 (166 cm). I was born with autism (maybe?), and I don't believe that astrological signs determine my personality. That's all you're getting from me.</p>
+        </details>
+        <details>
+          <summary>Favorite quote?</summary>
+          <p>"Creator of nothing, owner of nowhere" - I made it myself. You never said it has to be from someone popular.</p>
+        </details>
+        <details>
+          <summary>I have other questions about you, (and would like you to [insert some kind of activity here]).</summary>
+          <p>1. Look at the social links at the top of the page <br> 2. Similar to programming, you should try contacting someone else. Like I said before, I'm a jack-of-no-trades, master of none.</p>
+        </details>
+        <details>
+          <summary>This websites' design is really terrible!</summary>
+          <p>1. This website is a WIP <br> 2. Either deal with it, or look for other websites to visit. Make sure to come back to this website later to see if anything changes.</p>
+        </details>
       </div>
     </section>
 
     <footer class="foot">
+      <div class="teeth" aria-hidden="true"></div>
       <span>respirable.github.io</span>
     </footer>
   </main>
 
-  <script>
-    function toggleFaq(btn) {
-      const answer = btn.nextElementSibling;
-      const chevron = btn.querySelector('.faq-chevron');
-      const isOpen = !answer.classList.contains('open');
-      answer.classList.toggle('open', isOpen);
-      chevron.classList.toggle('rotated', isOpen);
-      btn.setAttribute('aria-expanded', String(isOpen));
-    }
-  </script>
 </body>
 
 </html>
