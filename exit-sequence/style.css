@@ -136,7 +136,11 @@ body.phase-exit .prize { visibility: hidden; }
 .room.open { cursor: pointer; background: var(--primary-container); }
 .room.open:hover, .room.open:active { background: color-mix(in srgb, var(--primary) 30%, var(--primary-container)); }
 .room.current { background: var(--primary); color: var(--on-primary); }
-.row.blocked .room { z-index: 1; border-top: 7px solid var(--error); }
+/* shut by a wrong answer: crossed out, corner to corner */
+.room.closed {
+  background: linear-gradient(to top right, transparent calc(50% - 1.5px), var(--error) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(to bottom right, transparent calc(50% - 1.5px), var(--error) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)), var(--error-container);
+}
 .room.dark { background: transparent; color: transparent; }
 .room.dark:not(:disabled) { cursor: pointer; }
 .room.dark:not(:disabled):hover { background: var(--surface-container-high); }

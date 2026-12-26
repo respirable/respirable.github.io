@@ -90,7 +90,7 @@
     Object.values(rooms).forEach((m) => { if (m.row >= 5 && m.kind !== 'surprise') m.cubic = params.get('cubic') === 'exp' || R() < EXP_CHANCE ? 'exp' : params.has('cubic') || R() < CUBIC_CHANCE; });
     G = {
       phase: 'maze', rooms, money: 0, path: [], el: {}, row: -1, cur: null,
-      fwdOpen: true, sideLeft: null, stuck: false, offer: 0, offerTaken: false, exit: null,
+      closed: [], stuck: false, // closed: rooms shut by wrong answers, for the rest of the game offer: 0, offerTaken: false, exit: null,
     };
   }
   function hashStr(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
@@ -104,9 +104,9 @@
   function moves() {
     if (!G.cur) return [id(0, 0)];
     const out = [];
-    if (G.sideLeft !== 0) for (let c = 0; c < ROWS[G.row]; c++) { const rid = id(G.row, c); if (!G.path.includes(rid)) out.push(rid); }
-    if (G.fwdOpen && G.row + 1 < ROWS.length) for (let c = 0; c < ROWS[G.row + 1]; c++) out.push(id(G.row + 1, c));
-    return out;
+    for (let c = 0; c < ROWS[G.row]; c++) out.push(id(G.row, c));
+    if (G.row + 1 < ROWS.length) for (let c = 0; c < ROWS[G.row + 1]; c++) out.push(id(G.row + 1, c));
+    return out.filter((rid) => !G.path.includes(rid) && !G.closed.includes(rid));
   }
 
   function drawMaze() {
@@ -116,7 +116,6 @@
     ROWS.forEach((n, r) => {
       const row = document.createElement('div');
       row.className = 'row';
-      if (G && G.phase === 'maze' && r === G.row && !G.fwdOpen && r + 1 < ROWS.length) row.classList.add('blocked');
       const prize = document.createElement('span');
       prize.className = 'prize'; prize.textContent = fmt(VAL[r]); prize.setAttribute('aria-hidden', 'true');
       row.appendChild(prize);
@@ -137,6 +136,7 @@
           if (G.path.includes(rid)) { b.classList.add('visited'); b.textContent = String(G.path.indexOf(rid) + 1); state = ', đã qua, thứ ' + b.textContent; }
           if (rid === G.cur) { b.classList.add('current'); state = ', bạn đang đứng đây'; }
           if (open.includes(rid)) { b.classList.add('open'); state = ', vào được'; }
+          if (G.closed.includes(rid)) { b.classList.add('closed'); state = ', bị chặn'; }
           if (!open.includes(rid)) b.disabled = true;
         }
         b.setAttribute('aria-label', roomName(rid) + state);
@@ -160,9 +160,7 @@
 
   function enterRoom(rid) {
     const room = G.rooms[rid];
-    if (room.row === G.row) { if (G.sideLeft !== null) G.sideLeft--; }
-    else { G.sideLeft = null; }
-    G.row = room.row; G.cur = rid; G.path.push(rid); G.fwdOpen = true;
+    G.row = room.row; G.cur = rid; G.path.push(rid);
     note.textContent = ''; note.className = 'mazeNote';
     setPhase('room'); drawMaze();
     roomIntro(rid);
@@ -614,13 +612,21 @@
   }
 
   // ── after each room: doors ──
+  // A wrong answer shuts either the room straight ahead or the two next door, and returns the line that says so.
+  function shutRooms() {
+    const c = G.rooms[G.cur].col, free = (rid) => !G.path.includes(rid) && !G.closed.includes(rid);
+    const ahead = G.row + 1 < ROWS.length ? [id(G.row + 1, c + (ROWS[G.row + 1] - ROWS[G.row]) / 2)].filter(free) : [];
+    const left = c > 0 && free(id(G.row, c - 1)), right = c + 1 < ROWS[G.row] && free(id(G.row, c + 1));
+    const sides = [left && id(G.row, c - 1), right && id(G.row, c + 1)].filter(Boolean);
+    if (!ahead.length && !sides.length) return '';
+    if (ahead.length && (!sides.length || R() < 0.5)) { G.closed.push(...ahead); return 'Phòng ngay phía trên đã bị chặn.'; }
+    G.closed.push(...sides);
+    return left && right ? 'Hai phòng bên trái và bên phải đã bị chặn.' : `Phòng bên ${left ? 'trái' : 'phải'} đã bị chặn.`;
+  }
+
   function afterRoom(ok) {
     setPhase('maze');
-    let msg = '';
-    if (!ok && G.row > 0) {
-      if (R() < 0.5) { G.fwdOpen = false; msg = G.row + 1 < ROWS.length ? 'Lối lên hàng sau đã bị chặn, chỉ còn đi ngang.' : ''; }
-      else { G.sideLeft = G.sideLeft === null ? 1 : Math.min(G.sideLeft, 1); msg = moves().some((m) => G.rooms[m].row === G.row) ? 'Trong hàng này chỉ còn đi ngang được 1 phòng.' : 'Không đi ngang được nữa, chỉ còn lên hàng sau.'; }
-    }
+    const msg = !ok && G.row > 0 ? shutRooms() : '';
     drawMaze();
     if (!moves().length) return stuck();
     note.textContent = msg;
