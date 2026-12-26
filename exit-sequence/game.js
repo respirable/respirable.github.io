@@ -1,0 +1,668 @@
+/* The Exit Sequence.
+   A 31-room maze in 7 rows. Every room holds one multiple-choice maths question (or a Surprise Room);
+   what the player answers becomes numbers they must recall, room by room, while walking back out. */
+(() => {
+  'use strict';
+
+  // ── rules ──
+  const ROWS = [1, 3, 3, 5, 5, 7, 7];
+  const VAL = [1000, 2000, 2000, 5000, 10000, 20000, 30000];
+  const JACKPOT = 150000;
+  const Q_TIME = 35;            // seconds per question, viewing time included
+  const SURPRISE_INPUT = 35;    // seconds to type the numbers back
+  const FLASH_MS = 900;
+  const EXIT_PER_ROOM = 10;     // seconds
+  const WRONG_RECALL = 3;       // seconds lost per wrong recall
+  const ROW_NAMES = ['Phép tính', 'Nhớ chữ số', 'Nhớ chữ số', 'Hàm số', 'Hàm số', 'Phép nhân', 'Tích phân'];
+
+  // ── randomness (seeded with ?seed= for reproducible games) ──
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const params = new URLSearchParams(location.search);
+  let rng = mulberry32(Date.now() >>> 0);
+  const R = () => rng();
+  const ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const pick = (arr) => arr[Math.floor(R() * arr.length)];
+  const shuffle = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // ── helpers ──
+  const $ = (s, el = document) => el.querySelector(s);
+  const fmt = (n) => Math.round(n).toLocaleString('vi-VN');
+  const grp = (s) => String(s).replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tex = (s) => (window.katex ? katex.renderToString(s, { throwOnError: false }) : esc(s));
+  const LETTERS = 'ABCDE';
+  const stage = $('#stage');
+  const mazeEl = $('#maze');
+  const door = $('#door');
+  const note = $('#mazeNote');
+
+  // ── sound: a few short beeps ──
+  let actx = null;
+  function beep(freq, ms, type = 'sine', vol = 0.06) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = freq; g.gain.value = vol;
+      o.connect(g); g.connect(actx.destination);
+      o.start(); g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + ms / 1000); o.stop(actx.currentTime + ms / 1000);
+    } catch (e) { /* no audio */ }
+  }
+  const sfx = {
+    good: () => { beep(660, 120); setTimeout(() => beep(990, 160), 110); },
+    bad: () => beep(170, 380, 'square', 0.04),
+    klaxon: () => { beep(220, 260, 'sawtooth', 0.05); setTimeout(() => beep(180, 300, 'sawtooth', 0.05), 260); },
+    tick: () => beep(1200, 40, 'sine', 0.03),
+    flash: () => beep(880, 60, 'triangle', 0.03),
+  };
+
+  // ── timers: everything goes through here so an abort can stop it all ──
+  const timers = new Set();
+  function later(fn, ms) { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; }
+  function every(fn, ms) { const id = setInterval(fn, ms); timers.add(id); return id; }
+  function clearAll() { timers.forEach((id) => { clearTimeout(id); clearInterval(id); }); timers.clear(); }
+
+  // ── game state ──
+  let G = null;
+  const id = (r, c) => r + '-' + c;
+  const roomName = (rid) => { const [r, c] = rid.split('-').map(Number); return 'H' + (r + 1) + '·' + (c + 1); };
+
+  function newGame() {
+    const seed = params.get('seed');
+    rng = mulberry32(seed ? Number(seed) || hashStr(seed) : (Date.now() ^ (Math.random() * 1e9)) >>> 0);
+    const rooms = {};
+    ROWS.forEach((n, r) => { for (let c = 0; c < n; c++) rooms[id(r, c)] = { row: r, col: c, kind: 'q', value: VAL[r] }; });
+    const jr = ri(5, 6); rooms[id(jr, ri(0, ROWS[jr] - 1))].kind = 'jackpot';
+    let placed = 0;
+    while (placed < 2) {
+      const r = ri(1, 6), rid = id(r, ri(0, ROWS[r] - 1));
+      if (rooms[rid].kind === 'q') { rooms[rid].kind = 'surprise'; placed++; }
+    }
+    G = {
+      phase: 'maze', rooms, money: 0, path: [], el: {}, row: -1, cur: null,
+      fwdOpen: true, sideLeft: null, stuck: false, offer: 0, offerTaken: false, exit: null,
+    };
+  }
+  function hashStr(s) { let h = 2166136261; for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+
+  function setPhase(p) {
+    G && (G.phase = p);
+    document.body.className = 'phase-' + p;
+  }
+
+  // ── maze ──
+  function moves() {
+    if (!G.cur) return [id(0, 0)];
+    const out = [];
+    if (G.sideLeft !== 0) for (let c = 0; c < ROWS[G.row]; c++) { const rid = id(G.row, c); if (!G.path.includes(rid)) out.push(rid); }
+    if (G.fwdOpen && G.row + 1 < ROWS.length) for (let c = 0; c < ROWS[G.row + 1]; c++) out.push(id(G.row + 1, c));
+    return out;
+  }
+
+  function drawMaze() {
+    mazeEl.innerHTML = '';
+    const exitMode = G && G.phase === 'exit';
+    const open = G && G.phase === 'maze' ? moves() : [];
+    ROWS.forEach((n, r) => {
+      const row = document.createElement('div');
+      row.className = 'row'; row.dataset.label = 'H' + (r + 1);
+      for (let c = 0; c < n; c++) {
+        const rid = id(r, c);
+        const b = document.createElement('button');
+        b.className = 'room'; b.dataset.id = rid; b.type = 'button';
+        b.setAttribute('aria-label', 'Hàng ' + (r + 1) + ', phòng ' + (c + 1));
+        if (!G) { b.disabled = true; }
+        else if (exitMode) {
+          b.classList.add('dark');
+          if (rid === G.exit.at) b.classList.add('current');
+          if (G.exit.done.includes(rid)) b.classList.add('revealed');
+          b.textContent = rid === G.exit.at ? '●' : '';
+        } else {
+          if (G.path.includes(rid)) { b.classList.add('visited'); b.textContent = String(G.path.indexOf(rid) + 1); }
+          if (rid === G.cur) b.classList.add('current');
+          if (open.includes(rid)) b.classList.add('open');
+          else if (!G.path.includes(rid)) b.classList.add('dim');
+          if (!open.includes(rid)) b.disabled = true;
+        }
+        row.appendChild(b);
+      }
+      mazeEl.appendChild(row);
+    });
+    door.classList.toggle('open', !!(exitMode && G.exit.stage === 'move' && G.exit.idx === 0));
+    $('#money').textContent = fmt(G ? G.money : 0);
+    $('#roomCount').textContent = G ? G.path.length : 0;
+    $('#exitBtn').disabled = !(G && G.phase === 'maze' && G.path.length > 0);
+  }
+
+  mazeEl.addEventListener('click', (e) => {
+    const b = e.target.closest('.room'); if (!b || !G) return;
+    if (G.phase === 'maze' && moves().includes(b.dataset.id)) enterRoom(b.dataset.id);
+    else if (G.phase === 'exit') exitPick(b.dataset.id, b);
+  });
+  door.addEventListener('click', () => { if (G && G.phase === 'exit') exitPick('door', door); });
+
+  function enterRoom(rid) {
+    const room = G.rooms[rid];
+    if (room.row === G.row) { if (G.sideLeft !== null) G.sideLeft--; }
+    else { G.sideLeft = null; }
+    G.row = room.row; G.cur = rid; G.path.push(rid); G.fwdOpen = true;
+    note.textContent = ''; note.className = 'mazeNote';
+    setPhase('room'); drawMaze();
+    roomIntro(rid);
+  }
+
+  function roomIntro(rid) {
+    const room = G.rooms[rid];
+    const label = room.kind === 'surprise' ? 'Surprise Room' : (room.kind === 'jackpot' ? 'Câu hỏi đặc biệt' : ROW_NAMES[room.row]);
+    const val = room.kind === 'surprise' ? 'Không có tiền' : fmt(room.kind === 'jackpot' ? JACKPOT : room.value);
+    stage.innerHTML = `<div class="card">
+      <p class="eyebrow">Hàng ${room.row + 1} · Phòng ${room.col + 1}</p>
+      <h2>${label}</h2>
+      <div class="qHead"><span class="fine">${introText(room)}</span><span class="val ${room.kind === 'jackpot' ? 'jackpot' : ''}">${val}</span></div>
+      <button class="btn primary big" id="goBtn">Sẵn sàng</button></div>`;
+    $('#goBtn').focus();
+    $('#goBtn').onclick = () => (room.kind === 'surprise' ? runSurprise(rid) : runQuestion(rid));
+  }
+  function introText(room) {
+    if (room.kind === 'surprise') return 'Các ký hiệu sẽ được gán số rồi chớp qua hai lượt. Hãy nhớ hết.';
+    if (room.kind === 'jackpot') return 'Phòng này giấu câu hỏi trị giá 150.000.';
+    return [
+      'Một phép tính, bốn đáp án.',
+      'Một dãy chữ số hiện lên rồi biến mất. Được chọn 2 lần.',
+      'Một dãy chữ số hiện lên rồi biến mất. Được chọn 2 lần.',
+      'Vài hàm số và một giá trị x₀, hiện trong 15 giây.',
+      'Vài hàm số và một giá trị x₀, hiện trong 15 giây.',
+      'Ba phép nhân, hiện trong 12 giây.',
+      'Bốn tích phân, hiện trong 16 giây.',
+    ][room.row];
+  }
+
+  // ── question generators: each returns { view, viewSec, prompt, options[{html, correct, item}], attempts, wrongItems } ──
+  function genArith() {
+    const op = pick(['+', '−', '×', '÷']);
+    let a, b, res;
+    if (op === '+') { a = ri(12, 89) * 5; b = ri(12, 89) * 5; res = a + b; }
+    else if (op === '−') { a = ri(40, 199) * 5; b = ri(5, a / 5 - 4) * 5; res = a - b; }
+    else if (op === '×') { a = ri(12, 49); b = pick([4, 5, 6, 8, 12, 15, 20, 25]); res = a * b; }
+    else { b = pick([3, 4, 5, 6, 7, 8, 9, 12, 15]); res = ri(12, 60); a = res * b; }
+    const near = new Set([res]);
+    const deltas = shuffle([1, 2, 5, 10, -1, -2, -5, -10, 3, -3, 20, -20]);
+    for (const d of deltas) { if (near.size >= 4) break; if (res + d > 0) near.add(res + d); }
+    const nums = shuffle([...near]);
+    return {
+      view: null, viewSec: 0,
+      prompt: `<div class="expr">${a} ${op} ${b} = ?</div>`,
+      options: nums.map((n) => ({ html: grp(n), correct: n === res, item: String(n) })),
+      attempts: 1, wrongItems: nums.map(String),
+    };
+  }
+
+  function genDigits(row) {
+    const len = row === 1 ? ri(7, 10) : ri(10, 13);
+    let s = String(ri(1, 9)); while (s.length < len) s += ri(0, 9);
+    const kind = pick(['last', 'second', 'pos', 'pos']);
+    let pos, ask;
+    if (kind === 'last') { pos = len - 1; ask = 'Chữ số <b>cuối cùng</b> là chữ số nào?'; }
+    else if (kind === 'second') { pos = len - 2; ask = 'Chữ số <b>gần cuối</b> là chữ số nào?'; }
+    else { pos = ri(1, len - 3); ask = `Chữ số ở vị trí <b>thứ ${pos + 1}</b> (tính từ trái) là chữ số nào?`; }
+    const right = s[pos];
+    const set = new Set([right]); while (set.size < 4) set.add(String(ri(0, 9)));
+    const opts = shuffle([...set]);
+    return {
+      view: `<div class="bigNum">${s}</div>`, viewSec: len <= 10 ? 8 : 9,
+      prompt: `<p class="prompt">Dãy có ${len} chữ số. ${ask}</p>`,
+      options: opts.map((d) => ({ html: `<span style="font-family:var(--mono)">${d}</span>`, correct: d === right, item: d })),
+      attempts: 2, wrongItems: [s.slice(-4)],
+    };
+  }
+
+  function polyTex(terms) { // terms: [[coef, 'x^2'], ...]
+    let out = '';
+    for (const [c, v] of terms) {
+      if (c === 0) continue;
+      const abs = Math.abs(c), sign = c < 0 ? '-' : '+';
+      const body = v ? (abs === 1 ? v : abs + v) : String(abs);
+      out += out ? ` ${sign} ${body}` : (c < 0 ? '-' : '') + body;
+    }
+    return out || '0';
+  }
+  function genFunction(x0) {
+    const t = pick(['quad', 'cubic', 'abs', 'exp', 'prod', 'square']);
+    const nz = (a, b) => { let v = 0; while (v === 0) v = ri(a, b); return v; };
+    if (t === 'quad') { const a = nz(-3, 3), b = ri(-6, 6), c = ri(-9, 9); return { tex: polyTex([[a, 'x^2'], [b, 'x'], [c, '']]), f: (x) => a * x * x + b * x + c }; }
+    if (t === 'cubic') { const a = nz(-2, 2), b = ri(-5, 5), c = ri(-9, 9); return { tex: polyTex([[a, 'x^3'], [b, 'x'], [c, '']]), f: (x) => a * x ** 3 + b * x + c }; }
+    if (t === 'abs') { const a = nz(-4, 4), p = ri(-5, 5), c = ri(-9, 9); const inner = polyTex([[1, 'x'], [-p, '']]); const lead = a === 1 ? '' : a === -1 ? '-' : a; return { tex: `${lead}\\left|${inner}\\right|${c ? (c > 0 ? ' + ' + c : ' - ' + -c) : ''}`, f: (x) => a * Math.abs(x - p) + c }; }
+    if (t === 'exp') { const k = ri(0 - x0, 6 - x0), c = ri(-12, 12); const ex = polyTex([[1, 'x'], [k, '']]); return { tex: `2^{${ex}}${c ? (c > 0 ? ' + ' + c : ' - ' + -c) : ''}`, f: (x) => 2 ** (x + k) + c }; }
+    if (t === 'prod') { const p = ri(-6, 6), q = ri(-6, 6); return { tex: `(${polyTex([[1, 'x'], [p, '']])})(${polyTex([[1, 'x'], [-q, '']])})`, f: (x) => (x + p) * (x - q) }; }
+    const a = nz(-3, 3), p = ri(-4, 4), c = ri(-9, 9);
+    return { tex: `${a === 1 ? '' : a === -1 ? '-' : a}(${polyTex([[1, 'x'], [-p, '']])})^2${c ? (c > 0 ? ' + ' + c : ' - ' + -c) : ''}`, f: (x) => a * (x - p) ** 2 + c };
+  }
+  function genFunctions(row) {
+    const n = row === 3 ? 3 : ri(4, 5);
+    const names = ['f', 'g', 'h', 'k', 'm'];
+    for (;;) {
+      const x0 = row === 3 ? ri(-3, 4) : ri(-4, 5);
+      const fs = Array.from({ length: n }, () => genFunction(x0));
+      const vals = fs.map((f) => f.f(x0));
+      if (new Set(vals).size !== n || vals.some((v) => !Number.isInteger(v) || Math.abs(v) > 999)) continue;
+      const wantMax = R() < 0.5;
+      const target = wantMax ? Math.max(...vals) : Math.min(...vals);
+      return {
+        view: `<div><div class="fnList">${fs.map((f, i) => `<div>${tex(names[i] + '(x) = ' + f.tex)}</div>`).join('')}</div><div class="x0">${tex('x_0 = ' + x0)}</div></div>`,
+        viewSec: 15,
+        prompt: `<p class="prompt">Tại x₀, hàm nào có giá trị <b>${wantMax ? 'lớn nhất' : 'nhỏ nhất'}</b>?</p>`,
+        options: fs.map((f, i) => ({ html: tex(names[i] + '(x_0)'), correct: vals[i] === target, item: String(vals[i]) })),
+        attempts: 1, wrongItems: vals.map(String),
+      };
+    }
+  }
+
+  function genProducts() {
+    for (;;) {
+      const ps = Array.from({ length: 3 }, () => {
+        const la = ri(4, 7), lb = ri(4, 7);
+        const x = ri(10 ** (la - 1), 10 ** la - 1), y = ri(10 ** (lb - 1), 10 ** lb - 1);
+        return { x, y, tail: ((x % 10000) * (y % 10000)) % 10000 };
+      });
+      const tails = ps.map((p) => p.tail);
+      if (new Set(tails).size !== 3) continue;
+      const wantMax = R() < 0.5;
+      const target = wantMax ? Math.max(...tails) : Math.min(...tails);
+      const t4 = (n) => String(n).padStart(4, '0');
+      return {
+        view: `<div class="mulList">${ps.map((p, i) => `<div><span class="tag">(${i + 1})</span>${grp(p.x)} × ${grp(p.y)}</div>`).join('')}</div>`,
+        viewSec: 12,
+        prompt: `<p class="prompt">Lấy 4 chữ số cuối của mỗi tích. Tích nào cho số <b>${wantMax ? 'lớn nhất' : 'nhỏ nhất'}</b>?</p>`,
+        options: ps.map((p, i) => ({ html: `Tích (${i + 1})`, correct: p.tail === target, item: t4(p.tail) })),
+        attempts: 1, wrongItems: tails.map(t4),
+      };
+    }
+  }
+
+  // Integrands with no elementary antiderivative (or a very long one). Bounds keep values easy to estimate.
+  const INTEGRANDS = [
+    { tex: 'e^{-x^2}', f: (x) => Math.exp(-x * x), b: [[0, 1], [0, 2], [0, 3], [1, 2]] },
+    { tex: '\\frac{\\sin x}{x}', f: (x) => Math.sin(x) / x, b: [[1, 2], [1, 3], [2, 3]] },
+    { tex: '\\sqrt{1+x^3}', f: (x) => Math.sqrt(1 + x ** 3), b: [[0, 1], [0, 2], [1, 2], [1, 3]] },
+    { tex: '\\sqrt{1+x^4}', f: (x) => Math.sqrt(1 + x ** 4), b: [[0, 1], [0, 2], [1, 2]] },
+    { tex: '\\frac{1}{\\ln x}', f: (x) => 1 / Math.log(x), b: [[2, 3], [2, 4], [3, 5], [2, 6]] },
+    { tex: 'x^{x}', f: (x) => x ** x, b: [[1, 2], [0.5, 1.5], [1, 2.5]] },
+    { tex: '\\cos(x^2)', f: (x) => Math.cos(x * x), b: [[0, 1]] },
+    { tex: 'e^{x^2}', f: (x) => Math.exp(x * x), b: [[0, 1], [1, 1.5]] },
+    { tex: '\\frac{1}{1+x^4}', f: (x) => 1 / (1 + x ** 4), b: [[0, 1], [0, 2], [1, 3]] },
+    { tex: '\\ln(1+x^3)', f: (x) => Math.log(1 + x ** 3), b: [[1, 2], [1, 3], [0, 2]] },
+    { tex: 'e^{-x}\\sqrt{x}', f: (x) => Math.exp(-x) * Math.sqrt(x), b: [[1, 3], [0.5, 2]] },
+  ];
+  function simpson(f, a, b, n = 2000) {
+    const h = (b - a) / n; let s = f(a) + f(b);
+    for (let i = 1; i < n; i++) s += f(a + i * h) * (i % 2 ? 4 : 2);
+    return (s * h) / 3;
+  }
+  function roundNice(x, up) { // round to 2 significant digits, outward
+    const p = 10 ** Math.max(0, Math.floor(Math.log10(Math.abs(x))) - 1);
+    return (up ? Math.ceil(x / p) : Math.floor(x / p)) * p;
+  }
+  function genIntegrals() {
+    for (;;) {
+      const T = 10 ** (2.3 + R() * 3.2); // 200 .. 300 000
+      const chosen = shuffle(INTEGRANDS).slice(0, 4);
+      const items = chosen.map((g) => {
+        const [a, b] = pick(g.b);
+        const I = simpson(g.f, a, b);
+        const k = Math.max(2, Math.round((T * (0.55 + R() * 1.1)) / I));
+        return { tex: `\\int_{${a}}^{${b}} ${k}\\,${g.tex}\\,dx`, v: Math.round(k * I) };
+      });
+      const vs = items.map((it) => it.v);
+      if (vs.some((v) => v < 100 || v > 999999) || new Set(vs).size < 4) continue;
+      const order = [...vs].sort((p, q) => p - q);
+      const ci = ri(0, 3), v = vs[ci], oi = order.indexOf(v);
+      const lo = oi > 0 ? order[oi - 1] : null, hi = oi < 3 ? order[oi + 1] : null;
+      // the nearest neighbours must be at least 6% away, or estimating is hopeless
+      if ((lo !== null && (v - lo) / v < 0.06) || (hi !== null && (hi - v) / v < 0.06)) continue;
+      const gapLo = lo === null ? v * 0.3 : v - lo, gapHi = hi === null ? v * 0.3 : hi - v;
+      let a = roundNice(v - gapLo * (0.3 + R() * 0.35), false);
+      let b = roundNice(v + gapHi * (0.3 + R() * 0.35), true);
+      if (!(a < v && v < b) || (lo !== null && a <= lo) || (hi !== null && b >= hi)) { a = Math.floor(v - gapLo / 2); b = Math.ceil(v + gapHi / 2); }
+      if ((lo !== null && a <= lo) || (hi !== null && b >= hi)) continue;
+      return {
+        view: `<div class="intList">${items.map((it, i) => `<div><span class="tag">${LETTERS[i]}</span>${tex(it.tex)}</div>`).join('')}</div>`,
+        viewSec: 16,
+        prompt: `<p class="prompt">Tích phân nào có giá trị (làm tròn tới số nguyên) nằm trong <b>${tex('[' + grp(a).replace(/\u202f/g, '\\,') + ';\\ ' + grp(b).replace(/\u202f/g, '\\,') + ']')}</b>?</p>`,
+        options: items.map((it, i) => ({ html: `Tích phân ${LETTERS[i]}`, correct: i === ci, item: String(it.v) })),
+        attempts: 1, wrongItems: vs.map(String),
+      };
+    }
+  }
+
+  function genFor(row) {
+    if (row === 0) return genArith();
+    if (row <= 2) return genDigits(row);
+    if (row <= 4) return genFunctions(row);
+    if (row === 5) return genProducts();
+    return genIntegrals();
+  }
+
+  // ── running a question ──
+  function runQuestion(rid) {
+    const room = G.rooms[rid];
+    const q = genFor(room.row);
+    const value = room.kind === 'jackpot' ? JACKPOT : room.value;
+    stage.innerHTML = `<div class="card">
+      <div class="qHead"><span class="eyebrow">Hàng ${room.row + 1} · ${ROW_NAMES[room.row]}</span><span class="clock" id="clock">${Q_TIME}</span></div>
+      <div class="timer" id="timer"><i></i></div>
+      <div class="view" id="view"></div>
+      <div id="ask" hidden></div>
+      <p class="feedback" id="fb"></p></div>`;
+    const view = $('#view'), ask = $('#ask'), bar = $('#timer i'), clock = $('#clock');
+    const t0 = performance.now();
+    let attemptsLeft = q.attempts, over = false;
+    if (q.view) view.innerHTML = q.view; else view.hidden = true;
+
+    const tick = every(() => {
+      const left = Math.max(0, Q_TIME - (performance.now() - t0) / 1000);
+      bar.style.transform = `scaleX(${left / Q_TIME})`;
+      clock.textContent = Math.ceil(left);
+      $('#timer').classList.toggle('low', left < 8);
+      if (left <= 0 && !over) finish(false, null);
+    }, 100);
+
+    const showAsk = () => {
+      view.hidden = true;
+      ask.hidden = false;
+      ask.innerHTML = q.prompt + `<div class="opts">${q.options.map((o, i) => `<button class="opt" data-i="${i}"><span class="k">${LETTERS[i]}</span><span>${o.html}</span></button>`).join('')}</div>`;
+      ask.querySelectorAll('.opt').forEach((b) => (b.onclick = () => choose(Number(b.dataset.i), b)));
+    };
+    if (q.viewSec) later(showAsk, q.viewSec * 1000); else showAsk();
+
+    function choose(i, btn) {
+      if (over) return;
+      if (q.options[i].correct) { btn.classList.add('right'); return finish(true, i); }
+      btn.classList.add('wrong'); btn.disabled = true; attemptsLeft--;
+      if (attemptsLeft > 0) { sfx.bad(); $('#fb').className = 'feedback bad'; $('#fb').textContent = 'Sai. Còn 1 lần chọn.'; return; }
+      finish(false, i);
+    }
+    function finish(ok, i) {
+      over = true; clearInterval(tick); timers.delete(tick);
+      ask.querySelectorAll('.opt').forEach((b) => (b.disabled = true));
+      const fb = $('#fb');
+      if (ok) {
+        sfx.good(); G.money += value;
+        fb.className = 'feedback good'; fb.textContent = 'Đúng! +' + fmt(value);
+        G.el[rid] = [q.options[i].item];
+      } else {
+        sfx.bad();
+        fb.className = 'feedback bad'; fb.textContent = i === null ? 'Hết giờ.' : 'Sai.';
+        if (!ask.hidden) ask.querySelectorAll('.opt').forEach((b, j) => q.options[j].correct && b.classList.add('right'));
+        G.el[rid] = q.wrongItems.slice();
+      }
+      drawMaze();
+      later(() => afterRoom(ok), 1500);
+    }
+  }
+
+  // ── Surprise Room ──
+  const SYMBOLS = ['∑', '∫', 'π', '∞', '√', '∂', '∇', '∀', '∃', '≈', 'θ', 'λ', 'Ω', 'φ', '∮', '⊕'];
+  function runSurprise(rid) {
+    const n = ri(4, 5);
+    const syms = shuffle(SYMBOLS).slice(0, n);
+    const nums = []; while (nums.length < n) { const v = ri(1, 300); if (!nums.includes(v)) nums.push(v); }
+    stage.innerHTML = `<div class="card">
+      <div class="qHead"><span class="eyebrow">Surprise Room</span><span class="clock" id="clock"></span></div>
+      <p class="prompt" id="sPrompt">Nhớ số gán cho từng ký hiệu. Mỗi số chớp ${String(FLASH_MS / 1000).replace('.', ',')} giây, hai lượt.</p>
+      <div class="symRow" id="syms">${syms.map((s) => `<div class="sym"><span>${s}</span><span class="n"></span></div>`).join('')}</div>
+      <div class="row-actions" id="sAct" hidden style="margin-top:18px"><button class="btn primary" id="sDone">Xong</button></div>
+      <p class="feedback" id="fb"></p></div>`;
+    const cells = [...stage.querySelectorAll('.sym')];
+    let step = 0;
+    const seq = [...Array(n).keys(), ...Array(n).keys()];
+    const flashNext = () => {
+      cells.forEach((c) => { c.classList.remove('flash'); c.querySelector('.n').textContent = ''; });
+      if (step >= seq.length) return later(askBack, 350);
+      const i = seq[step++];
+      later(() => { cells[i].classList.add('flash'); cells[i].querySelector('.n').textContent = nums[i]; sfx.flash(); later(flashNext, FLASH_MS); }, 120);
+    };
+    later(flashNext, 900);
+
+    function askBack() {
+      $('#sPrompt').textContent = 'Điền lại số của từng ký hiệu.';
+      cells.forEach((c) => { c.querySelector('.n').outerHTML = '<input inputmode="numeric" maxlength="3" aria-label="Số">'; });
+      $('#sAct').hidden = false;
+      const inputs = stage.querySelectorAll('.sym input');
+      inputs[0].focus();
+      inputs.forEach((inp, i) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { if (i < inputs.length - 1) inputs[i + 1].focus(); else done(); } }));
+      const t0 = performance.now(), clock = $('#clock');
+      const tick = every(() => {
+        const left = Math.max(0, SURPRISE_INPUT - (performance.now() - t0) / 1000);
+        clock.textContent = Math.ceil(left);
+        if (left <= 0) done();
+      }, 100);
+      let over = false;
+      $('#sDone').onclick = done;
+      function done() {
+        if (over) return; over = true; clearInterval(tick); timers.delete(tick);
+        const missed = [];
+        inputs.forEach((inp, i) => { inp.disabled = true; const ok = Number(inp.value) === nums[i] && inp.value.trim() !== ''; cells[i].classList.add(ok ? 'right' : 'wrong'); if (!ok) missed.push(String(nums[i])); });
+        $('#sDone').disabled = true;
+        const fb = $('#fb');
+        if (missed.length) { sfx.bad(); fb.className = 'feedback bad'; fb.textContent = `Sai ${missed.length}/${n}. Những số đó phải nhớ khi ra.`; G.el[rid] = missed; }
+        else { sfx.good(); fb.className = 'feedback good'; fb.textContent = 'Đúng hết. Phòng này không thêm số nào.'; G.el[rid] = []; }
+        later(() => afterRoom(missed.length === 0), 1700);
+      }
+    }
+  }
+
+  // ── after each room: doors ──
+  function afterRoom(ok) {
+    setPhase('maze');
+    let msg = '';
+    if (!ok && G.row > 0) {
+      if (R() < 0.5) { G.fwdOpen = false; msg = 'Cửa lên hàng sau đã bị chặn. Hãy đi ngang.'; }
+      else { G.sideLeft = G.sideLeft === null ? 1 : Math.min(G.sideLeft, 1); msg = 'Lối ngang bị chặn: chỉ còn đi thêm 1 phòng trong hàng này.'; }
+    }
+    drawMaze();
+    if (!moves().length) return stuck();
+    note.textContent = msg || 'Chọn phòng tiếp theo, hoặc thoát mê cung.';
+    note.className = 'mazeNote' + (msg ? ' bad' : '');
+    stage.innerHTML = `<div class="card"><p class="eyebrow">Đã qua ${G.path.length} phòng</p>
+      <h2>Đi tiếp hay thoát?</h2>
+      <p class="lead">Các phòng tô màu là phòng bạn vào được. Thoát bây giờ thì phải đi ngược ${G.path.length} phòng, có ${G.path.length * EXIT_PER_ROOM} giây.</p>
+      <div class="row-actions"><button class="btn" id="exitBtn2">Thoát mê cung</button></div></div>`;
+    $('#exitBtn2').onclick = startExit;
+  }
+
+  function stuck() {
+    G.stuck = true;
+    const lost = G.money / 2; G.money -= lost;
+    drawMaze();
+    note.textContent = 'Không còn phòng nào để đi.'; note.className = 'mazeNote bad';
+    stage.innerHTML = `<div class="card"><p class="eyebrow">Bị kẹt</p><h2>Không còn lối đi</h2>
+      <p class="lead">Bạn mất một nửa số tiền (${fmt(lost)}) và phải thoát ngay.</p>
+      <button class="btn primary" id="goExit">Bắt đầu thoát</button></div>`;
+    $('#goExit').onclick = startExit;
+  }
+
+  // ── leaving: the offer, then the walk back ──
+  const elCount = () => Object.values(G.el).reduce((s, a) => s + a.length, 0);
+  function startExit() {
+    if (!G.path.length) return;
+    clearAll();
+    if (G.money <= 0) return beginWalk();
+    setPhase('offer');
+    const factor = Math.max(0.1, 0.9 - 0.04 * elCount());
+    G.offer = Math.max(500, Math.round((G.money * factor) / 500) * 500);
+    drawMaze();
+    stage.innerHTML = `<div class="card"><p class="eyebrow">Lời đề nghị</p>
+      <h2>Cầm tiền, hay liều đi ra?</h2>
+      <p class="lead">Bạn đang có ${fmt(G.money)} trong vali. Nhận lời đề nghị thì chắc chắn có số tiền dưới đây, dù đi ra được hay không. Từ chối thì ra được mới có tiền, không ra được thì trắng tay.</p>
+      <div class="offerAmt">${fmt(G.offer)}</div>
+      <div class="row-actions"><button class="btn primary" id="take">Nhận</button><button class="btn" id="reject">Từ chối</button></div></div>`;
+    $('#take').onclick = () => { G.offerTaken = true; beginWalk(); };
+    $('#reject').onclick = () => { G.offerTaken = false; beginWalk(); };
+  }
+
+  function beginWalk() {
+    const limit = G.path.length * EXIT_PER_ROOM;
+    G.exit = { idx: G.path.length - 1, at: G.cur, stage: 'recall', done: [], end: performance.now() + limit * 1000, limit, over: false, half: false };
+    setPhase('exit');
+    note.textContent = 'Đèn đã tắt. Đi ngược đúng lộ trình về lối ra.'; note.className = 'mazeNote';
+    drawMaze();
+    stage.innerHTML = `<div class="card">
+      <div class="qHead"><span class="eyebrow">Đường ra</span><span><span class="exitClock" id="eClock"></span><span id="pen"></span></span></div>
+      <div class="timer" id="timer"><i></i></div>
+      <div id="ePanel"></div>
+      <div class="row-actions" style="margin-top:16px"><button class="btn ghost" id="seqBtn">Nhập cả dãy (chỉ nhận 1/2)</button></div></div>`;
+    $('#seqBtn').onclick = openSequence;
+    every(exitTick, 100);
+    exitTick();
+    recallPanel();
+  }
+
+  function exitTick() {
+    const ex = G.exit; if (!ex || ex.over) return;
+    const left = Math.max(0, (ex.end - performance.now()) / 1000);
+    const el = $('#eClock'); if (!el) return;
+    el.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0') + '.' + Math.floor((left * 10) % 10);
+    el.classList.toggle('low', left < 10);
+    $('#timer i').style.transform = `scaleX(${left / ex.limit})`;
+    $('#timer').classList.toggle('low', left < 10);
+    if (left <= 0) endWalk(false, 'Hết giờ.');
+  }
+
+  function parseNums(s) { return (s.match(/-?\d+/g) || []).map(Number); }
+  function sameMultiset(a, b) {
+    if (a.length !== b.length) return false;
+    const x = [...a].sort((p, q) => p - q), y = [...b].sort((p, q) => p - q);
+    return x.every((v, i) => v === y[i]);
+  }
+
+  function recallPanel() {
+    const ex = G.exit, rid = G.path[ex.idx], need = G.el[rid] || [];
+    ex.stage = 'recall'; ex.at = rid; drawMaze();
+    const p = $('#ePanel');
+    if (!need.length) {
+      p.innerHTML = `<p class="prompt">Phòng ${roomName(rid)}: không có số nào để nhắc lại.</p>`;
+      return later(() => toMove(), 900);
+    }
+    p.innerHTML = `<div class="field"><label for="rIn">Số của phòng bạn đang đứng</label>
+      <input id="rIn" inputmode="numeric" autocomplete="off" placeholder="vd. 42 hoặc 3 7 0 9">
+      <small>Phòng có nhiều số thì nhập hết, cách nhau bằng dấu cách, thứ tự tùy ý. Sai bị trừ ${WRONG_RECALL} giây.</small></div>
+      <div class="row-actions"><button class="btn primary" id="rOk">Xác nhận</button></div><p class="feedback" id="fb"></p>`;
+    const inp = $('#rIn'); inp.focus();
+    const submit = () => {
+      if (ex.over) return;
+      if (sameMultiset(parseNums(inp.value), need.map(Number))) { sfx.good(); ex.done.push(rid); return toMove(); }
+      sfx.bad(); ex.end -= WRONG_RECALL * 1000;
+      $('#fb').className = 'feedback bad'; $('#fb').textContent = 'Chưa đúng.';
+      $('#pen').innerHTML = `<span class="penalty">−${WRONG_RECALL}s</span>`; later(() => { const pe = $('#pen'); if (pe) pe.innerHTML = ''; }, 900);
+      inp.select();
+    };
+    $('#rOk').onclick = submit;
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+  }
+
+  function toMove() {
+    const ex = G.exit; if (ex.over) return;
+    ex.stage = 'move'; drawMaze();
+    $('#ePanel').innerHTML = `<p class="prompt">${ex.idx === 0 ? 'Bấm <b>Lối ra</b> bên dưới mê cung.' : 'Bấm vào phòng bạn đã đi qua <b>ngay trước</b> phòng này.'}</p><p class="feedback" id="fb"></p>`;
+  }
+
+  function exitPick(target, el) {
+    const ex = G.exit; if (!ex || ex.over || ex.stage !== 'move') return;
+    const right = ex.idx === 0 ? 'door' : G.path[ex.idx - 1];
+    if (target === right) {
+      if (target === 'door') return endWalk(true, 'Bạn đã ra khỏi mê cung.');
+      ex.idx--; return recallPanel();
+    }
+    sfx.klaxon();
+    el.classList.add('wrongPick'); later(() => el.classList.remove('wrongPick'), 450);
+    const fb = $('#fb'); if (fb) { fb.className = 'feedback bad'; fb.textContent = 'Sai đường! Đồng hồ vẫn chạy.'; }
+  }
+
+  function openSequence() {
+    const ex = G.exit; if (ex.over) return;
+    $('#ePanel').innerHTML = `<div class="field"><label for="sIn">Toàn bộ dãy số</label>
+      <textarea id="sIn" inputmode="numeric" placeholder="Mọi số của mọi phòng, thứ tự tùy ý"></textarea>
+      <small>Đúng hết thì ra ngay với một nửa số tiền. Sai một số là thua.</small></div>
+      <div class="row-actions"><button class="btn danger" id="sOk">Nộp cả dãy</button><button class="btn ghost" id="sBack">Quay lại</button></div>`;
+    $('#seqBtn').hidden = true;
+    $('#sIn').focus();
+    $('#sBack').onclick = () => { $('#seqBtn').hidden = false; ex.stage === 'move' ? toMove() : recallPanel(); };
+    $('#sOk').onclick = () => {
+      const all = Object.values(G.el).flat().map(Number);
+      ex.half = true;
+      if (sameMultiset(parseNums($('#sIn').value), all)) endWalk(true, 'Cả dãy đều đúng.');
+      else endWalk(false, 'Dãy có số sai.');
+    };
+  }
+
+  function endWalk(ok, why) {
+    const ex = G.exit; if (ex.over) return;
+    ex.over = true; clearAll();
+    ok ? sfx.good() : sfx.bad();
+    const earned = ok ? (ex.half ? G.money / 2 : G.money) : 0;
+    const final = G.offerTaken ? G.offer : earned;
+    setPhase('result');
+    // light the whole route back up
+    G.phase = 'maze'; G.cur = null; drawMaze(); G.phase = 'result';
+    mazeEl.querySelectorAll('.room').forEach((b) => { b.disabled = true; b.classList.remove('open'); });
+    $('#exitBtn').disabled = true;
+    note.textContent = ''; note.className = 'mazeNote';
+    const route = G.path.map((rid, i) => `<div><span>${i + 1}. ${roomName(rid)}</span><span>${(G.el[rid] || []).join(', ') || '—'}</span></div>`).join('');
+    const sideNote = G.offerTaken
+      ? `Bạn đã nhận lời đề nghị ${fmt(G.offer)}. Nếu từ chối, bạn ${ok ? 'đã nhận ' + fmt(earned) : 'đã trắng tay'}.`
+      : (G.offer ? `Lời đề nghị bạn từ chối là ${fmt(G.offer)}.` : '');
+    stage.innerHTML = `<div class="card result"><p class="eyebrow">${esc(why)}</p>
+      <h1 class="${ok ? 'win' : 'lose'}">${ok ? 'Thoát thành công' : 'Không thoát được'}</h1>
+      <div class="offerAmt">${fmt(final)}</div>
+      <p class="lead">${sideNote}${G.stuck ? ' Bạn bị kẹt nên đã mất một nửa số tiền trước khi thoát.' : ''}${ex.half && ok ? ' Nhập cả dãy nên chỉ nhận một nửa.' : ''}</p>
+      <p class="fine">Lộ trình và dãy số của từng phòng (${elCount()} số):</p>
+      <div class="route">${route}</div>
+      <div class="row-actions"><button class="btn primary" id="again">Chơi lại</button></div></div>`;
+    $('#again').onclick = () => start();
+  }
+
+  // ── start, fullscreen and the leave-the-tab rule ──
+  let guarding = false;
+  function showStart(notice) {
+    clearAll(); G = null; guarding = false;
+    setPhase('start');
+    drawMaze();
+    stage.innerHTML = '';
+    stage.appendChild($('#tplStart').content.cloneNode(true));
+    note.textContent = ''; note.className = 'mazeNote';
+    if (notice) { const n = $('#abortNote'); n.hidden = false; n.textContent = notice; }
+    $('#startBtn').onclick = start;
+  }
+  async function start() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen && !params.has('nofs')) {
+      try { await el.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { /* refused: play on, the tab rule still holds */ }
+    }
+    clearAll();
+    newGame();
+    guarding = true;
+    setPhase('maze');
+    drawMaze();
+    note.textContent = 'Bấm phòng ở hàng 1 để vào mê cung.';
+    stage.innerHTML = `<div class="card"><p class="eyebrow">Lối vào</p><h2>Vào mê cung</h2>
+      <p class="lead">Phòng đầu tiên ở hàng dưới cùng. Từ đây về sau, đừng rời tab này.</p></div>`;
+  }
+  function abort(reason) {
+    if (!guarding || !G || G.phase === 'result') return;
+    showStart(reason);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) abort('Ván trước đã bị hủy vì bạn rời tab.'); });
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) abort('Ván trước đã bị hủy vì bạn thoát toàn màn hình.'); });
+  $('#exitBtn').onclick = () => { if (G && G.phase === 'maze') startExit(); };
+
+  // test hook
+  window.XS = { get state() { return G; }, gen: genFor, genSurprise: () => runSurprise, start, abort };
+
+  showStart();
+})();

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Exit Sequence - mê cung 31 phòng, toán và trí nhớ | respirable</title>
+<meta name="description" content="Đi qua mê cung 31 phòng, mỗi phòng một câu hỏi toán trắc nghiệm. Mọi con số bạn gặp đều phải nhớ để tìm đường ra, mà danh sách không bao giờ được hiện lại.">
+<link rel="canonical" href="https://respirable.github.io/exit-sequence/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://respirable.github.io/exit-sequence/">
+<meta property="og:title" content="The Exit Sequence | respirable">
+<meta property="og:description" content="31 phòng, 7 hàng, mỗi đáp án là một con số phải nhớ để thoát ra.">
+<meta property="og:image" content="https://respirable.github.io/exit-sequence/og.png">
+<meta property="og:site_name" content="respirable">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "The Exit Sequence", "url": "https://respirable.github.io/exit-sequence/", "description": "Trò chơi trí nhớ và toán: đi qua mê cung 31 phòng, nhớ mọi con số để tìm đường ra.", "applicationCategory": "GameApplication", "operatingSystem": "Any (web browser)", "browserRequirements": "Requires JavaScript", "inLanguage": "vi", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "respirable", "url": "https://respirable.github.io/"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script>try { var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-theme', t); } catch (e) {}</script>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&icon_names=door_open,logout&display=block" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script defer src="game.js?v=1"></script>
+</head>
+<body class="phase-start">
+<header class="bar">
+  <a class="brand" href="/">respirable</a>
+  <span class="title">The Exit Sequence</span>
+  <div class="stats">
+    <span class="stat"><small>Vali</small><b id="money">0</b></span>
+    <span class="stat"><small>Phòng</small><b id="roomCount">0</b></span>
+    <button id="exitBtn" class="btn" disabled><span class="vt-icon">logout</span>Thoát</button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="mazeWrap" aria-label="Mê cung">
+    <div id="maze" class="maze"></div>
+    <div id="door" class="door" role="button" tabindex="-1"><span class="vt-icon">door_open</span>Lối vào / Lối ra</div>
+    <p id="mazeNote" class="mazeNote"></p>
+  </section>
+
+  <section id="stage" class="stage" aria-live="polite"></section>
+</main>
+
+<template id="tplStart">
+  <div class="card intro">
+    <p class="eyebrow">Trò chơi trí nhớ</p>
+    <h1>The Exit <span>Sequence</span></h1>
+    <p class="lead">Mê cung có 31 phòng xếp thành 7 hàng. Mỗi phòng là một câu hỏi toán trắc nghiệm. Đáp án đúng, hoặc toàn bộ đáp án nếu bạn sai, đều thành những con số bạn phải nhớ để tìm đường ra. Danh sách đó không bao giờ hiện lại.</p>
+    <ol class="rules">
+      <li><b>Đi:</b> sang bất kỳ phòng nào chưa vào trong hàng, hoặc lên bất kỳ phòng nào của hàng sau. Không lùi, không vào lại phòng cũ.</li>
+      <li><b>Trả lời sai:</b> ngẫu nhiên hoặc bị chặn lối lên hàng sau, hoặc chỉ còn đi ngang được 1 phòng. Bị kẹt thì mất một nửa số tiền và phải thoát ngay.</li>
+      <li><b>Thoát:</b> sau hàng 1, lúc nào cũng được. Bạn nhận một lời đề nghị tiền, rồi đi ngược đúng lộ trình trong bóng tối. Ở mỗi phòng phải nhập đúng (các) số của phòng đó. Mỗi phòng 10 giây; nhập sai trừ 3 giây.</li>
+      <li><b>Nhập cả dãy:</b> gõ toàn bộ dãy số một lần để ra ngay, nhưng chỉ nhận một nửa số tiền. Sai một số là thua.</li>
+    </ol>
+    <p class="fine">Trò chơi chạy toàn màn hình. Rời tab hoặc thoát toàn màn hình thì ván bị hủy ngay.</p>
+    <p id="abortNote" class="warn" hidden></p>
+    <button id="startBtn" class="btn primary big">Bắt đầu</button>
+  </div>
+</template>
+
+</body>
+</html>
