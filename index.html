@@ -120,16 +120,36 @@
     .t-youtube { --brand: #ff0033; }
     .t-kofi { --brand: #ff5e5b; }
 
-    /* tools: the picture, then what it does */
+    /* tools: cut-corner cards, the text over a dimmed picture; the button's link covers the whole card */
     .lead { max-width: 68ch; }
-    .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 40px; margin-top: 32px; }
+    .tools { --gap: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); margin-top: 28px; }
 
-    .tool { display: grid; grid-template-columns: 144px minmax(0, 1fr); gap: 18px; align-items: start; text-decoration: none; }
-    .shot { display: block; height: 108px; border: 1px solid var(--border); border-radius: 6px; background: #fff; overflow: hidden; }
-    .shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .tool h3 { margin-bottom: 4px; font-size: 18px; line-height: 1.3; font-weight: 800; }
-    .tool p { font-size: 15px; line-height: 1.5; color: var(--muted); }
-    .tool:hover h3 { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .tool {
+      position: relative;
+      flex: 0 0 calc((100% - 2 * var(--gap)) / 3);
+      min-height: 188px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 20px, 100% calc(100% - 20px), calc(100% - 20px) 100%, 20px 100%, 0 calc(100% - 20px), 0 20px);
+      background: #fff;
+      color: #fff;
+      text-align: center;
+      isolation: isolate;
+    }
+
+    .tool::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.62); transition: background 0.15s; }
+    .tool:hover::before { background: rgba(0, 0, 0, 0.5); }
+    .tool > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+    .tool p { max-width: 38ch; text-wrap: balance; font-weight: 600; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+    .tool h3 { order: 1; font-size: 15px; line-height: 1.3; }
+    .tool a { display: block; padding: 9px 12px; border-radius: 6px; background: #2a6fbd; font-weight: 700; text-decoration: none; }
+    .tool a::after { content: ""; position: absolute; inset: 0; }
+    .tool:hover a { background: #215a9b; }
+    .tool a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 6px; }
 
     /* anthology */
     .read {
@@ -167,11 +187,8 @@
     .faq summary:hover { color: var(--accent); }
     .faq details p { max-width: 66ch; padding: 0 36px 18px 0; }
 
-    .foot { color: var(--muted); font-size: 14px; }
-    .foot .teeth { margin-bottom: 20px; }
-
     @media (max-width: 860px) {
-      .tools { grid-template-columns: 1fr; gap: 28px; }
+      .tool { flex-basis: calc((100% - var(--gap)) / 2); }
     }
 
     @media (max-width: 600px) {
@@ -181,8 +198,7 @@
       .hero > img { order: -1; width: 112px; margin-bottom: 20px; }
       .hero .teeth { margin-top: 28px; }
       .links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; white-space: nowrap; }
-      .tool { grid-template-columns: 96px minmax(0, 1fr); gap: 14px; }
-      .shot { height: 96px; }
+      .tool { flex-basis: 100%; min-height: 168px; }
     }
   </style>
 </head>
@@ -239,77 +255,58 @@
         your's too. So, try it out... unless you hate AI like how people "protested" when That Chief Guy (or whatever)
         used an AI image in a community post.</p>
       <div class="tools">
-        <a href="/genesys/" class="tool">
-          <span class="shot"><img src="yugioh-bg.png" alt="" loading="lazy"></span>
-          <div>
-            <h3>Genesys Point List Creator</h3>
-            <p>Easily create a point list for the Yu-Gi-Oh! Genesys Format! Great if you want all stun
-              cards at 0 points and all meta cards at 100 points!</p>
-          </div>
-        </a>
-        <a href="/controller/" class="tool">
-          <span class="shot"><img src="wwtbam-bg.png" alt="" loading="lazy"></span>
-          <div>
-            <h3>WWTBAM HTML5 Controller Online</h3>
-            <p>Run a WWTBAM HTML5 controller on the web! Great for experimenting new features without
-              ruining your real controller... I guess?</p>
-          </div>
-        </a>
-        <a href="/beatguess/" class="tool">
-          <span class="shot"><img src="beatguess-bg.png" alt="" loading="lazy"></span>
-          <div>
-            <h3>What Song Is That Beat?</h3>
-            <p>Guess the song from visual rhythm alone. Very interesting, weird, and will definitely be
-              criticized.</p>
-          </div>
-        </a>
-        <a href="/latex/" class="tool">
-          <span class="shot"><img src="latex.png" alt="" loading="lazy" style="object-fit: none; object-position: 50% 39%;"></span>
-          <div>
-            <h3>LaTeX Converter</h3>
-            <p>Type equations visually or paste raw LaTeX, get the other one plus an image you can
-              actually use! Computer Modern just looks that cool.</p>
-          </div>
-        </a>
-        <a href="/sketchfx/" class="tool">
-          <span class="shot"><img src="sketchfx.png" alt="" loading="lazy"></span>
-          <div>
-            <h3>Sketch to Function</h3>
-            <p>Draw any shape on the Oxy plane and get back an f(x) whose graph looks like it. Copy it as
-              LaTeX, Desmos, GeoGebra or Python.</p>
-          </div>
-        </a>
-        <a href="/olympia/" class="tool">
-          <span class="shot"><img src="olympia/O24/background.png" alt="" loading="lazy"></span>
-          <div>
-            <h3>Olympia Controller Online</h3>
-            <p>Q2T and TOO, but slightly more accessible.</p>
-          </div>
-        </a>
-        <a href="/olympia-luck/" class="tool">
-          <span class="shot"><img src="olympia-luck/menu.jpg" alt="" loading="lazy"></span>
-          <div>
-            <h3>Bạn có tạch đỉnh Olympia?</h3>
-            <p>A full Olympia 26 match against three robots, except every answer is a dice roll. No
-              knowledge needed, only luck.</p>
-          </div>
-        </a>
-        <a href="/keep-hello/" class="tool">
-          <span class="shot"><img src="keep-hello-card.png" alt="" loading="lazy" style="object-fit: contain;"></span>
-          <div>
-            <h3>Keep Hello-ing!</h3>
-            <p>Please say hi. Then take your time. A reply to nohello.net, with exhibits and a
-              verdict.</p>
-          </div>
-        </a>
-        <a href="/exit-sequence/" class="tool">
-          <span class="shot" style="background: #00676f url('exit-sequence/card.png') center / cover;"></span>
-          <div>
-            <h3>The Exit Sequence</h3>
-            <p>31 rooms, one maths question each. Every number you see is a number you must recall
-              to walk back out, and the list is never shown again.</p>
-          </div>
-        </a>
+        <div class="tool">
+          <img src="yugioh-bg.png" alt="" loading="lazy">
+          <h3><a href="/genesys/">Genesys Point List Creator</a></h3>
+          <p>Easily create a point list for the Yu-Gi-Oh! Genesys Format! Great if you want all stun
+            cards at 0 points and all meta cards at 100 points!</p>
+        </div>
+        <div class="tool">
+          <img src="wwtbam-bg.png" alt="" loading="lazy">
+          <h3><a href="/controller/">WWTBAM HTML5 Controller Online</a></h3>
+          <p>Run a WWTBAM HTML5 controller on the web! Great for experimenting new features without
+            ruining your real controller... I guess?</p>
+        </div>
+        <div class="tool">
+          <img src="beatguess-bg.png" alt="" loading="lazy">
+          <h3><a href="/beatguess/">What Song Is That Beat?</a></h3>
+          <p>Guess the song from visual rhythm alone. Very interesting, weird, and will definitely be
+            criticized.</p>
+        </div>
+        <div class="tool">
+          <img src="latex.png" alt="" loading="lazy" style="object-position: 50% 42%;">
+          <h3><a href="/latex/">LaTeX Converter</a></h3>
+          <p>Type equations visually or paste raw LaTeX, get the other one plus an image you can
+            actually use! Computer Modern just looks that cool.</p>
+        </div>
+        <div class="tool">
+          <img src="sketchfx.png" alt="" loading="lazy">
+          <h3><a href="/sketchfx/">Sketch to Function</a></h3>
+          <p>Draw any shape on the Oxy plane and get back an f(x) whose graph looks like it. Copy it as
+            LaTeX, Desmos, GeoGebra or Python.</p>
+        </div>
+        <div class="tool">
+          <img src="olympia/O24/background.png" alt="" loading="lazy">
+          <h3><a href="/olympia/">Olympia Controller Online</a></h3>
+          <p>Q2T and TOO, but slightly more accessible.</p>
+        </div>
+        <div class="tool">
+          <img src="olympia-luck/menu.jpg" alt="" loading="lazy">
+          <h3><a href="/olympia-luck/">Bạn có tạch đỉnh Olympia?</a></h3>
+          <p>A full Olympia 26 match against three robots, except every answer is a dice roll. No
+            knowledge needed, only luck.</p>
+        </div>
+        <div class="tool">
+          <img src="keep-hello-card.png" alt="" loading="lazy" style="object-fit: contain;">
+          <h3><a href="/keep-hello/">Keep Hello-ing!</a></h3>
+          <p>Please say hi. Then take your time. A reply to nohello.net, with exhibits and a
+            verdict.</p>
+        </div>
+        <div class="tool" style="background: #00676f url('exit-sequence/card.png') center / cover;">
+          <h3><a href="/exit-sequence/">The Exit Sequence</a></h3>
+          <p>31 rooms, one maths question each. Every number you see is a number you must recall
+            to walk back out, and the list is never shown again.</p>
+        </div>
       </div>
     </section>
 
@@ -357,9 +354,8 @@
       </div>
     </section>
 
-    <footer class="foot">
+    <footer>
       <div class="teeth" aria-hidden="true"></div>
-      <span>respirable.github.io</span>
     </footer>
   </main>
 
