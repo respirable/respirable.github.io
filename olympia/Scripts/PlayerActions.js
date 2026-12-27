@@ -18,6 +18,13 @@
  *
  * Written answers count only if they were sent before the 15 / 20 / 30 s clock ran out, measured
  * on the database clock (server_now_ms keeps this page's clock lined up with it).
+ *
+ * A device says when it pressed / answered (payload.at, payload.elapsed), to make up for its
+ * network delay - but a device can claim anything. So how early a claim may be is bounded by that
+ * seat's delay as THIS page measures it: every PING_MS a ping goes out on pub:CODE, the player's
+ * page answers on its own btn:CODE:SEAT, and the round trip is timed here (a device can make it
+ * look slower by answering late, never faster). A seat may claim at most its own measured delay,
+ * and never much more than the other seats' (see allowance()).
  */
 (function () {
 	var gv = window.GameVariables;
@@ -27,6 +34,11 @@
 	/* a press sent straight on Realtime: arrival spread between devices is far smaller */
 	var FAST_BUFFER_MS = 120;
 	var MAX_ANSWER = 100;
+	var PING_MS = 4000;
+	/* how much earlier than its arrival a claimed time may be, ms: the ceiling (fast way / the
+	 * database way), and the fallback while a seat has not been measured yet */
+	var FAST_MAX = 600, DB_MAX = 2000, FAST_UNMEASURED = 200, DB_UNMEASURED = 800;
+	var pings = {}, pingTimer = null, rtts = { 1: [], 2: [], 3: [], 4: [] };
 
 	var client = null, code = null, channel = null, fastChannels = [];
 	var buffer = [], flushTimer = null, flushDue = 0, seen = {};
@@ -53,14 +65,46 @@
 		for (var i = 0; i < (samples || 3); i++) { await sampleClock(); }
 	}
 
+	/* ---------- each seat's network delay, measured here ---------- */
+
+	function median(a) { var b = a.slice().sort(function (x, y) { return x - y; }); return b.length ? b[Math.floor((b.length - 1) / 2)] : null; }
+	/* one way, ms (half the median round trip of the last pings), or null */
+	function oneWay(seat) { var r = rtts[seat] || []; return r.length >= 2 ? median(r) / 2 : null; }
+	function sendPing() {
+		var id = Math.random().toString(36).slice(2, 12);
+		pings[id] = performance.now();
+		var old = performance.now() - 15000;
+		Object.keys(pings).forEach(function (k) { if (pings[k] < old) { delete pings[k]; } });
+		if (gv.Sync && gv.Sync.sendPublic) { gv.Sync.sendPublic({ type: 'ping', id: id }); }
+	}
+	function receivePong(seat, id) {
+		var t = pings[id];
+		if (t === undefined || !rtts[seat]) { return; }
+		var r = rtts[seat];
+		r.push(performance.now() - t);
+		if (r.length > 8) { r.shift(); }
+	}
+	/* how much earlier than its arrival a seat's claimed time may be, ms: its own measured delay
+	 * (the database way takes an HTTPS call: about three one-way trips), and at most half again
+	 * the other seats' typical delay - so slowing one's own pongs down buys little */
+	function allowance(seat, fastWay) {
+		function need(ow) { return fastWay ? ow + 80 : 3 * ow + 150; }
+		var own = oneWay(seat);
+		if (own === null) { return fastWay ? FAST_UNMEASURED : DB_UNMEASURED; }
+		var a = Math.min(fastWay ? FAST_MAX : DB_MAX, need(own));
+		var others = [1, 2, 3, 4].filter(function (s) { return s !== seat; }).map(oneWay).filter(function (x) { return x !== null; });
+		if (others.length) { a = Math.min(a, 1.5 * need(median(others))); }
+		return Math.max(0, a);
+	}
+
 	/* when the row was made, on this page's clock (the clock TimerState.wallStart uses) */
 	function madeAt(row) { return Date.parse(row.created_at) - serverOffset; }
 
 	/* The database stamps a row when the request ARRIVES, so its time includes the player's
 	 * upload delay (measured 0.4-1.4 s). The player's page therefore measures the elapsed time
 	 * itself, against the database clock (payload.elapsed), and that value is used when it is
-	 * believable: not later than the arrival, and not more than NETWORK_SLACK_S before it. */
-	var NETWORK_SLACK_S = 2;
+	 * believable: not later than the arrival, and not more than the seat's allowance() before it. */
+	var NETWORK_SLACK_S = 2;   /* how late after time-up an answer may still arrive */
 
 	/* seconds from the start of the clock labelled `label` to this row, or null (other clock) */
 	function elapsedOf(row, label) {
@@ -68,7 +112,7 @@
 		if (!t || t.label !== label || !t.wallStart) { return null; }
 		var arrived = (madeAt(row) - t.wallStart) / 1000;
 		var claimed = Number(row.payload && row.payload.elapsed);
-		var ok = isFinite(claimed) && claimed >= 0 && claimed <= arrived + 0.3 && claimed >= arrived - NETWORK_SLACK_S;
+		var ok = isFinite(claimed) && claimed >= 0 && claimed <= arrived + 0.3 && claimed >= arrived - allowance(row.seat, false) / 1000;
 		return { elapsed: ok ? claimed : arrived, arrived: arrived, duration: t.duration };
 	}
 
@@ -134,8 +178,8 @@
 		var arrived = Date.parse(row.created_at);
 		var claimed = Number(row.payload && row.payload.at);
 		var ok = row.fast
-			? isFinite(claimed) && claimed <= arrived + 100 && claimed >= arrived - 600   /* the fast way: a short trip */
-			: isFinite(claimed) && claimed <= arrived + 300 && claimed >= arrived - NETWORK_SLACK_S * 1000;
+			? isFinite(claimed) && claimed <= arrived + 100 && claimed >= arrived - allowance(row.seat, true)   /* the fast way: a short trip */
+			: isFinite(claimed) && claimed <= arrived + 300 && claimed >= arrived - allowance(row.seat, false);
 		return ok ? claimed : arrived;
 	}
 
@@ -185,6 +229,7 @@
 
 	/* a press sent straight on btn:CODE:SEAT (the seat comes from the topic, never the message) */
 	function receiveFast(seat, p) {
+		if (p && p.kind === 'pong' && typeof p.id === 'string') { receivePong(seat, p.id); return; }
 		if (!p || (p.kind !== 'buzz' && p.kind !== 'cnv') || typeof p.nonce !== 'string') { return; }
 		var at = Number(p.at);
 		receive({
@@ -213,6 +258,8 @@
 			client = supabaseClient; code = roomCode; startedAt = Date.now(); bestRtt = Infinity;
 			syncClock(6);
 			clockTimer = setInterval(function () { syncClock(3); }, 60000);
+			rtts = { 1: [], 2: [], 3: [], 4: [] }; pings = {};
+			pingTimer = setInterval(sendPing, PING_MS);
 			channel = client.channel('act:' + code, { config: { private: true } })
 				.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'player_actions', filter: 'room_code=eq.' + code },
 					function (ev) { receive(ev.new); })
@@ -233,6 +280,7 @@
 			if (channel && client) { client.removeChannel(channel); }
 			fastChannels.forEach(function (ch) { if (client) { client.removeChannel(ch); } });
 			if (clockTimer) { clearInterval(clockTimer); }
+			if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
 			if (flushTimer) { cancel(flushTimer); flushTimer = null; }
 			channel = null; fastChannels = []; clockTimer = null; buffer = []; seen = {};
 		},
@@ -240,6 +288,9 @@
 		serverOffset: function () { return serverOffset; },
 		/* a moment on this page's clock, as database ms (sent to players for their timers) */
 		toServerMs: function (localMs) { return localMs + serverOffset; },
-		clockRtt: function () { return bestRtt; }
+		clockRtt: function () { return bestRtt; },
+		/* each seat's measured one-way delay and claim allowance, ms (the console, tests) */
+		delays: function () { var o = {}; [1, 2, 3, 4].forEach(function (s) { o[s] = { oneWay: oneWay(s), fast: allowance(s, true), db: allowance(s, false) }; }); return o; },
+		_pong: receivePong, _sendPing: sendPing, _allowance: allowance, _pressedAt: function (row) { return pressedAt(row); }
 	};
 })();

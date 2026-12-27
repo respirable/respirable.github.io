@@ -60,6 +60,7 @@
 					if (msg) { heardAt = Date.now(); }   /* anything from the engine: it is there */
 					if (msg && msg.type === 'asset' && msg.key) { if (h.onAsset) { h.onAsset(msg); } return; }
 					if (msg && msg.type === 'sound' && msg.op) { if (h.onSound) { h.onSound(msg); } return; }
+					if (msg && msg.type === 'ping' && typeof msg.id === 'string') { if (h.onPing) { h.onPing(msg); } return; }   /* PlayerPanel answers it */
 					if (!msg || msg.type !== 'state' || !msg.snapshot) { return; }
 					lastAt = Date.now();
 					if (msg.snapshot.at) { clockOffset = Date.now() - msg.snapshot.at; }
