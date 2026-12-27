@@ -120,20 +120,20 @@
     .t-youtube { --brand: #ff0033; }
     .t-kofi { --brand: #ff5e5b; }
 
-    /* tools: cut-corner cards, the text over a dimmed picture; the button's link covers the whole card */
+    /* tools: cut-corner cards, the text over a dimmed picture; the title's link covers the whole card */
     .lead { max-width: 656px; }
     .tools { --gap: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); margin-top: 28px; }
 
     .tool {
       position: relative;
       flex: 0 0 calc((100% - 2 * var(--gap)) / 3);
-      min-height: 188px;
+      min-height: 176px;
       padding: 20px 18px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+      justify-content: center;
+      gap: 8px;
       clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 20px, 100% calc(100% - 20px), calc(100% - 20px) 100%, 20px 100%, 0 calc(100% - 20px), 0 20px);
       background: #fff;
       color: #fff;
@@ -151,13 +151,13 @@
     .tool.wall { background: #8a5cd0; }
     .tool.wall::before { background: rgba(0, 0, 0, 0.36); }
     .tool.wall > img { mix-blend-mode: multiply; }
-    .tool p { max-width: 38ch; text-wrap: balance; font-weight: 600; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+    .tool p { max-width: 38ch; text-wrap: balance; font-size: 15px; font-weight: 600; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
     .nb { white-space: nowrap; }
-    .tool h3 { order: 1; font-size: 15px; line-height: 1.3; }
-    .tool a { display: block; padding: 9px 12px; border-radius: 6px; background: #2a6fbd; font-weight: 700; text-decoration: none; }
+    .tool h3 { font-size: 20px; line-height: 1.25; font-weight: 800; text-wrap: balance; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+    .tool a { text-decoration: none; }
     .tool a::after { content: ""; position: absolute; inset: 0; }
-    .tool:hover a { background: #215a9b; }
-    .tool a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 6px; }
+    .tool:hover a { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .tool a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 
     /* anthology */
     .read {
@@ -206,7 +206,7 @@
       .hero > img { order: -1; width: 112px; margin-bottom: 20px; }
       .hero .teeth { margin-top: 28px; }
       .links { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; white-space: nowrap; }
-      .tool { flex-basis: 100%; min-height: 168px; }
+      .tool { flex-basis: 100%; min-height: 160px; }
     }
   </style>
 </head>
