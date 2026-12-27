@@ -92,8 +92,8 @@
     .teeth {
       height: 18px;
       background: var(--text);
-      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='18'%3E%3Cpath d='M-16 3 0 15 16 3 32 15 48 3' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 32px 18px repeat-x;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='18'%3E%3Cpath d='M-16 3 0 15 16 3 32 15 48 3' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 32px 18px repeat-x;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='18'%3E%3Cpath d='M-16 3 0 15 16 3 32 15 48 3' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 32px 18px round;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='18'%3E%3Cpath d='M-16 3 0 15 16 3 32 15 48 3' fill='none' stroke='%23000' stroke-width='4'/%3E%3C/svg%3E") 0 0 / 32px 18px round;
     }
 
     /* header: text left, picture right */
@@ -103,7 +103,7 @@
     [data-theme="dark"] .hero img { padding: 8px; }   /* the drawing is black on white */
     .hero .teeth { grid-column: 1 / -1; margin-top: 40px; }
 
-    .bio { display: grid; gap: 10px; max-width: 60ch; font-size: 17px; }
+    .bio { display: grid; gap: 10px; max-width: 656px; font-size: 17px; }
 
     .hero-links { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: 12px; }
     .hero-links a { padding: 9px 0; font-weight: 700; color: var(--accent); text-underline-offset: 4px; }
@@ -121,7 +121,7 @@
     .t-kofi { --brand: #ff5e5b; }
 
     /* tools: cut-corner cards, the text over a dimmed picture; the button's link covers the whole card */
-    .lead { max-width: 68ch; }
+    .lead { max-width: 656px; }
     .tools { --gap: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); margin-top: 28px; }
 
     .tool {
@@ -141,10 +141,18 @@
       isolation: isolate;
     }
 
-    .tool::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.62); transition: background 0.15s; }
-    .tool:hover::before { background: rgba(0, 0, 0, 0.5); }
+    .tool::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.62); }
     .tool > img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; }
+    /* pictures drawn on white get a coloured ground and a thinner veil: chalk on a board, the magician on a wall */
+    .tool.board { background: #2f7358; }
+    .tool.board.slate { background: #56637d; }
+    .tool.board::before { background: rgba(0, 0, 0, 0.56); }
+    .tool.board > img { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+    .tool.wall { background: #8a5cd0; }
+    .tool.wall::before { background: rgba(0, 0, 0, 0.36); }
+    .tool.wall > img { mix-blend-mode: multiply; }
     .tool p { max-width: 38ch; text-wrap: balance; font-weight: 600; line-height: 1.45; text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 8px rgba(0, 0, 0, 0.8); }
+    .nb { white-space: nowrap; }
     .tool h3 { order: 1; font-size: 15px; line-height: 1.3; }
     .tool a { display: block; padding: 9px 12px; border-radius: 6px; background: #2a6fbd; font-weight: 700; text-decoration: none; }
     .tool a::after { content: ""; position: absolute; inset: 0; }
@@ -166,7 +174,7 @@
     .read:hover { background: #215a9b; }
 
     /* FAQ */
-    .faq { max-width: 760px; }
+    .faq { max-width: 656px; }
     .faq details { border-top: 1px solid var(--line-2); }
     .faq details:last-child { border-bottom: 1px solid var(--line-2); }
 
@@ -185,7 +193,7 @@
     .faq summary::after { content: "+"; flex: none; width: 20px; text-align: center; font-size: 22px; line-height: 1; }
     .faq details[open] summary::after { content: "−"; }
     .faq summary:hover { color: var(--accent); }
-    .faq details p { max-width: 66ch; padding: 0 36px 18px 0; }
+    .faq details p { padding: 0 36px 18px 0; }
 
     @media (max-width: 860px) {
       .tool { flex-basis: calc((100% - var(--gap)) / 2); }
@@ -258,7 +266,7 @@
         <div class="tool">
           <img src="yugioh-bg.png" alt="" loading="lazy">
           <h3><a href="/genesys/">Genesys Point List Creator</a></h3>
-          <p>Easily create a point list for the Yu-Gi-Oh! Genesys Format! Great if you want all stun
+          <p>Easily create a point list for the <span class="nb">Yu-Gi-Oh!</span> Genesys Format! Great if you want all stun
             cards at 0 points and all meta cards at 100 points!</p>
         </div>
         <div class="tool">
@@ -273,13 +281,13 @@
           <p>Guess the song from visual rhythm alone. Very interesting, weird, and will definitely be
             criticized.</p>
         </div>
-        <div class="tool">
+        <div class="tool board">
           <img src="latex.png" alt="" loading="lazy" style="object-position: 50% 42%;">
           <h3><a href="/latex/">LaTeX Converter</a></h3>
           <p>Type equations visually or paste raw LaTeX, get the other one plus an image you can
             actually use! Computer Modern just looks that cool.</p>
         </div>
-        <div class="tool">
+        <div class="tool board slate">
           <img src="sketchfx.png" alt="" loading="lazy">
           <h3><a href="/sketchfx/">Sketch to Function</a></h3>
           <p>Draw any shape on the Oxy plane and get back an f(x) whose graph looks like it. Copy it as
@@ -296,7 +304,7 @@
           <p>A full Olympia 26 match against three robots, except every answer is a dice roll. No
             knowledge needed, only luck.</p>
         </div>
-        <div class="tool">
+        <div class="tool wall">
           <img src="keep-hello-card.png" alt="" loading="lazy" style="object-fit: contain;">
           <h3><a href="/keep-hello/">Keep Hello-ing!</a></h3>
           <p>Please say hi. Then take your time. A reply to nohello.net, with exhibits and a
